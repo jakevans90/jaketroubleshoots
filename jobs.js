@@ -17,6 +17,13 @@
     return (!type || sourceType === type) && query.trim().toLowerCase().split(/\s+/).every(term => sourceText.toLowerCase().includes(term));
   }
 
+  function observedWithinDays(value, reference, days) {
+    const observed = Date.parse(value);
+    const refreshed = Date.parse(reference);
+    return Number.isFinite(observed) && Number.isFinite(refreshed) &&
+      observed <= refreshed && refreshed - observed <= days * 86400000;
+  }
+
   function postingMatches(posting, filters) {
     const haystack = [posting.title, posting.employer, posting.location, posting.roleCategory].filter(Boolean).join(' ').toLowerCase();
     const words = (filters.keyword || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -25,6 +32,7 @@
       (!filters.role || posting.roleCategoryId === filters.role) &&
       (!filters.state || posting.state === filters.state) &&
       (!filters.remote || posting.remote === true) &&
+      (!filters.newOnly || observedWithinDays(posting.firstObserved, filters.referenceDate, 7)) &&
       (filters.includeAging || posting.freshness !== 'aging') &&
       words.every(word => haystack.includes(word));
   }
@@ -88,7 +96,7 @@
     return counts;
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { searchLinks, sourceMatches, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames };
   if (typeof document === 'undefined') return;
 
   const role = document.getElementById('jobs-role');
@@ -194,6 +202,7 @@
       const stateFilter = document.getElementById('pulse-state');
       const keywordFilter = document.getElementById('pulse-keyword');
       const remoteFilter = document.getElementById('pulse-remote');
+      const newFilter = document.getElementById('pulse-new');
       const agingFilter = document.getElementById('pulse-aging');
       const stateChart = document.getElementById('pulse-state-chart');
       const mapStatus = document.getElementById('pulse-map-status');
@@ -208,7 +217,11 @@
       let visibleLimit = 24;
 
       function currentStateCounts() {
-        return stateCountMap(postings.filter(posting => agingFilter.checked || posting.freshness !== 'aging'));
+        return stateCountMap(postings.filter(posting => postingMatches(posting, {
+          newOnly: newFilter.checked,
+          referenceDate: snapshot.lastUpdated,
+          includeAging: agingFilter.checked,
+        })));
       }
 
       function syncStateChart() {
@@ -276,10 +289,13 @@
           state: stateFilter.value,
           keyword: keywordFilter.value,
           remote: remoteFilter.checked,
+          newOnly: newFilter.checked,
+          referenceDate: snapshot.lastUpdated,
           includeAging: agingFilter.checked,
         };
         const allMatching = postings.filter(posting => postingMatches(posting, { ...currentFilters, includeAging: true }));
         const matches = postings.filter(posting => postingMatches(posting, currentFilters));
+        if (newFilter.checked) matches.sort((left, right) => Date.parse(right.firstObserved) - Date.parse(left.firstObserved));
         pulseList.replaceChildren(...matches.slice(0, visibleLimit).map(openingCard));
         const shown = Math.min(matches.length, visibleLimit);
         const agingHidden = allMatching.length - matches.length;
@@ -292,7 +308,7 @@
       }
 
       pulseFilters.addEventListener('submit', event => event.preventDefault());
-      [employerFilter, employerTypeFilter, roleFilter, stateFilter, remoteFilter, agingFilter].forEach(control => control.addEventListener('change', () => renderOpenings(true)));
+      [employerFilter, employerTypeFilter, roleFilter, stateFilter, remoteFilter, newFilter, agingFilter].forEach(control => control.addEventListener('change', () => renderOpenings(true)));
       keywordFilter.addEventListener('input', () => renderOpenings(true));
       pulseFilters.addEventListener('reset', () => setTimeout(() => renderOpenings(true), 0));
       pulseLoadMore.addEventListener('click', () => { visibleLimit += 24; renderOpenings(false); });
