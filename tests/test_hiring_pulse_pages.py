@@ -17,7 +17,7 @@ class HiringPulsePagesTests(unittest.TestCase):
         self.assertTrue(MODULE.build(ROOT, check=True))
         snapshot = MODULE.public.pulse.load_json(ROOT / MODULE.public.PUBLIC_PATH)
         directory = (ROOT / MODULE.DIRECTORY / "index.html").read_text(encoding="utf-8")
-        self.assertEqual(4, len(MODULE.PAGES))
+        self.assertEqual(7, len(MODULE.PAGES))
         for slug, title, criteria in MODULE.PAGES:
             matches = MODULE.matching(snapshot["postings"], criteria)
             page = (ROOT / MODULE.DIRECTORY / f"{slug}.html").read_text(encoding="utf-8")

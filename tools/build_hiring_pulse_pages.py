@@ -19,6 +19,9 @@ DIRECTORY = Path("htm-jobs")
 MIN_LISTINGS = 8
 # Explicit editorial selection prevents combinatorial/thin page generation.
 PAGES = (
+    ("state-maryland", "HTM Jobs in Maryland", {"state": "MD"}),
+    ("state-ohio", "HTM Jobs in Ohio", {"state": "OH"}),
+    ("state-pennsylvania", "HTM Jobs in Pennsylvania", {"state": "PA"}),
     ("state-texas", "HTM Jobs in Texas", {"state": "TX"}),
     ("role-imaging-service", "Imaging Service Jobs", {"roleCategoryId": "imaging-service"}),
     ("bmet-jobs-texas", "BMET Jobs in Texas", {"state": "TX", "roleCategoryId": "bmet"}),
