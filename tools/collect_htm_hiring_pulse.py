@@ -690,6 +690,7 @@ def collect_workday(source: dict[str, Any], checked_at: str, timeout: int,
         maximum_total = 0
         query_stable = True
         page_fingerprints: set[tuple[str, ...]] = set()
+        prior_page_ids: set[str] = set()
         while total is None or offset < maximum_total:
             response = post(adapter["apiUrl"], {"appliedFacets": {}, "limit": page_size, "offset": offset, "searchText": query}, timeout)
             jobs = response.get("jobPostings")
@@ -715,9 +716,10 @@ def collect_workday(source: dict[str, Any], checked_at: str, timeout: int,
                 pulse.clean_optional(job.get("externalPath")) or f"missing-{index}"
                 for index, job in enumerate(jobs) if isinstance(job, dict)
             )
-            if page_ids and page_ids in page_fingerprints:
+            if page_ids and (page_ids in page_fingerprints or prior_page_ids.intersection(page_ids)):
                 complete = False
             page_fingerprints.add(page_ids)
+            prior_page_ids.update(page_ids)
             for job in jobs:
                 if isinstance(job, dict):
                     record = workday_record(source, job, checked_at)
@@ -747,6 +749,7 @@ def collect_phenom(source: dict[str, Any], checked_at: str, timeout: int,
         maximum_total = 0
         query_stable = True
         page_fingerprints: set[tuple[str, ...]] = set()
+        prior_page_ids: set[str] = set()
         while total is None or offset < maximum_total:
             # Phenom keyword searches ignore the filter when s=1 is present.
             # Category pages still use the existing sorted URL.
@@ -776,9 +779,10 @@ def collect_phenom(source: dict[str, Any], checked_at: str, timeout: int,
                 pulse.clean_optional(job.get("jobId")) or f"missing-{index}"
                 for index, job in enumerate(jobs) if isinstance(job, dict)
             )
-            if page_ids and page_ids in page_fingerprints:
+            if page_ids and (page_ids in page_fingerprints or prior_page_ids.intersection(page_ids)):
                 complete = False
             page_fingerprints.add(page_ids)
+            prior_page_ids.update(page_ids)
             for job in jobs:
                 if isinstance(job, dict):
                     record = phenom_record(source, job, checked_at)
