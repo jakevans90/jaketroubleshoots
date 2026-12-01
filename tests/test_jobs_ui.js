@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { searchLinks, sourceMatches, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames } = require('../jobs.js');
+const { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames } = require('../jobs.js');
 
 test('searches encode user text as query parameters, not URL structure', () => {
   const links = searchLinks('imaging service engineer', 'A&B #1 / PA');
@@ -52,6 +52,19 @@ test('aging postings stay hidden unless explicitly included', () => {
   assert.equal(postingMatches(aging, { employer: '', role: '', state: '', keyword: '', remote: false, includeAging: false }), false);
   assert.equal(postingMatches(aging, { employer: '', role: '', state: '', keyword: '', remote: false, includeAging: true }), true);
   assert.equal(freshnessText(aging), 'Aging posting · Last observed Oct 1, 2026');
+});
+
+test('new-to-Pulse filter uses first observation relative to the snapshot refresh', () => {
+  const referenceDate = '2026-11-25T12:00:00Z';
+  const filters = { newOnly: true, referenceDate };
+  assert.equal(observedWithinDays('2026-11-18T12:00:00Z', referenceDate, 7), true);
+  assert.equal(observedWithinDays('2026-11-18T11:59:59Z', referenceDate, 7), false);
+  assert.equal(observedWithinDays('2026-11-26T12:00:00Z', referenceDate, 7), false);
+  assert.equal(observedWithinDays(null, referenceDate, 7), false);
+  assert.equal(postingMatches({ ...posting, firstObserved: '2026-11-25T09:00:00Z' }, filters), true);
+  assert.equal(postingMatches(posting, filters), false);
+  assert.equal(postingMatches({ ...posting, firstObserved: null }, filters), false);
+  assert.equal(postingMatches({ ...posting, firstObserved: '2026-11-25T09:00:00Z', freshness: 'aging' }, filters), false);
 });
 
 test('postings sort by most recent observation without mutating the catalog', () => {

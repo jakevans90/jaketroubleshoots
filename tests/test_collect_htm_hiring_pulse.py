@@ -61,7 +61,7 @@ class CollectorTests(unittest.TestCase):
     def test_live_source_configuration_is_valid(self):
         config = json.loads((ROOT / MODULE.CONFIG_PATH).read_text(encoding="utf-8"))
         self.assertEqual([], MODULE.validate_config(config))
-        self.assertEqual(40, len(config["sources"]))
+        self.assertEqual(41, len(config["sources"]))
         expected_expansion = {
             "bd-careers", "abbott-careers", "danaher-careers", "iqvia-medtech-careers",
             "allina-health-careers", "houston-methodist-careers", "uams-health-careers",
@@ -74,7 +74,7 @@ class CollectorTests(unittest.TestCase):
             "st-lukes-university-health-network-careers", "newyork-presbyterian-careers",
             "yale-new-haven-health-careers", "mount-sinai-health-system-careers",
             "university-of-maryland-medical-system-careers", "baylor-scott-white-health-careers",
-            "duke-health-careers",
+            "duke-health-careers", "siemens-healthineers-careers",
         }
         self.assertTrue(expected_expansion.issubset({item["id"] for item in config["sources"]}))
 
@@ -112,6 +112,30 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(1, len(result.postings))
         self.assertIn("keywords=biomedical", urls[0])
         self.assertNotIn("s=1", urls[0])
+
+    def test_phenom_overlapping_pages_disable_complete_snapshot(self):
+        configured = source("phenom")
+        configured["adapterConfig"]["pageSize"] = 2
+        pages = [
+            [
+                {"jobId": "R1", "title": "Biomedical Equipment Technician", "cityState": "Dallas, Texas", "country": "United States"},
+                {"jobId": "R2", "title": "Biomedical Equipment Technician II", "cityState": "Austin, Texas", "country": "United States"},
+            ],
+            [
+                {"jobId": "R2", "title": "Biomedical Equipment Technician II", "cityState": "Austin, Texas", "country": "United States"},
+                {"jobId": "R3", "title": "Biomedical Equipment Technician III", "cityState": "Houston, Texas", "country": "United States"},
+            ],
+        ]
+
+        def fake_get(url, timeout):
+            jobs = pages.pop(0)
+            payload = {"eagerLoadRefineSearch": {"status": 200, "hits": 2, "totalHits": 4, "data": {"jobs": jobs}}}
+            return "<script>phApp.ddo = " + json.dumps(payload) + ";</script>"
+
+        result = MODULE.collect_phenom(configured, "2026-12-01T12:00:00Z", 10, get=fake_get)
+        self.assertFalse(result.complete)
+        self.assertEqual(4, result.scanned)
+        self.assertEqual(3, len(result.postings))
 
     def test_talentbrew_parser_reads_cards_and_pagination(self):
         html = """
@@ -342,6 +366,27 @@ class CollectorTests(unittest.TestCase):
         result = MODULE.collect_workday(configured, "2026-10-20T12:00:00Z", 10, post=fake_post)
         self.assertFalse(result.complete)
         self.assertEqual(1, len(result.postings))
+
+    def test_partially_overlapping_workday_pages_disable_complete_snapshot(self):
+        configured = source("workday")
+        configured["adapterConfig"]["pageSize"] = 2
+        def job(identifier):
+            return {
+                "title": "Biomedical Technician I",
+                "externalPath": f"/job/Austin-TX/Tech_{identifier}",
+                "locationsText": "Austin, TX",
+            }
+        responses = [
+            {"total": 4, "jobPostings": [job("R1"), job("R2")]},
+            {"total": 4, "jobPostings": [job("R2"), job("R3")]},
+        ]
+
+        def fake_post(url, payload, timeout):
+            return responses.pop(0)
+
+        result = MODULE.collect_workday(configured, "2026-12-01T12:00:00Z", 10, post=fake_post)
+        self.assertFalse(result.complete)
+        self.assertEqual(3, len(result.postings))
 
     def test_multi_location_duplicate_on_one_page_deduplicates_without_faking_pagination_failure(self):
         configured = source("workday")
