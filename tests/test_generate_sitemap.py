@@ -35,7 +35,7 @@ class SitemapTests(unittest.TestCase):
             private = ["tests/fixtures/guide.html", "reports/preview.html",
                        "incoming-guides/draft.html", ".publish-stage/guide.html",
                        "node_modules/example/index.html", "guides/.draft.html",
-                       "guides/staging/draft.html"]
+                       "guides/staging/draft.html", "htm-jobs/state-texas.html"]
             for relative in public + private:
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
