@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames } = require('../jobs.js');
+const { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames, stateSearch } = require('../jobs.js');
 
 test('searches encode user text as query parameters, not URL structure', () => {
   const links = searchLinks('imaging service engineer', 'A&B #1 / PA');
@@ -100,4 +100,12 @@ test('state browser counts postings and lists every state alphabetically', () =>
   assert.equal(stateNames.get('PA'), 'Pennsylvania');
   const names = [...stateNames.values()];
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
+});
+
+test('a state fallback searches beyond the observed sample without losing the role', () => {
+  const result = stateSearch('WV', 'BMET / Biomedical Equipment Technician');
+  assert.equal(result.place, 'West Virginia');
+  assert.equal(new URL(result.url).searchParams.get('q'), 'Biomedical Equipment Technician jobs West Virginia');
+  assert.equal(new URL(stateSearch('WY', 'All roles').url).searchParams.get('q'), 'biomedical equipment technician jobs Wyoming');
+  assert.equal(stateSearch('', 'Imaging Service'), null);
 });

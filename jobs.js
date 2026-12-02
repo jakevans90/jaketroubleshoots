@@ -88,6 +88,15 @@
     ['VA', 'Virginia'], ['WA', 'Washington'], ['WV', 'West Virginia'], ['WI', 'Wisconsin'], ['WY', 'Wyoming'],
   ]);
 
+  function stateSearch(state, roleLabel) {
+    const place = stateNames.get(state);
+    if (!place) return null;
+    const role = roleLabel && roleLabel !== 'All roles'
+      ? roleLabel.replace(/^BMET \/ /, '')
+      : 'biomedical equipment technician';
+    return { place, url: searchLinks(role, place).google };
+  }
+
   function stateCountMap(postings) {
     const counts = new Map();
     postings.forEach(posting => {
@@ -96,7 +105,7 @@
     return counts;
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames, stateSearch };
   if (typeof document === 'undefined') return;
 
   const role = document.getElementById('jobs-role');
@@ -144,6 +153,7 @@
   const pulseStatus = document.getElementById('pulse-openings-status');
   const pulseFallback = document.getElementById('pulse-openings-fallback');
   const pulseLoadMore = document.getElementById('pulse-load-more');
+  const pulseStateSearch = document.getElementById('pulse-state-search');
 
   function addOption(select, value, label) {
     const option = document.createElement('option');
@@ -234,7 +244,6 @@
           const active = button.dataset.state === selected;
           button.classList.toggle('is-selected', active);
           button.setAttribute('aria-pressed', String(active));
-          button.disabled = count === 0;
           button.setAttribute('aria-label', `${stateNames.get(code) || code}: ${count} ${count === 1 ? 'posting' : 'postings'} in the current view`);
           const total = button.querySelector('.jobs-state-count');
           if (total) total.textContent = `${code} · ${count}`;
@@ -301,7 +310,16 @@
         const agingHidden = allMatching.length - matches.length;
         pulseStatus.textContent = matches.length
           ? `Showing ${shown} of ${matches.length} matching openings.${agingHidden ? ` ${agingHidden} aging ${agingHidden === 1 ? 'posting is' : 'postings are'} hidden.` : ''}`
-          : agingHidden ? `No current-view openings match. ${agingHidden} aging ${agingHidden === 1 ? 'posting is' : 'postings are'} hidden.` : 'No openings match these filters.';
+          : `No listings in our tracked sources match these filters.${agingHidden ? ` ${agingHidden} aging ${agingHidden === 1 ? 'posting is' : 'postings are'} hidden.` : ''}`;
+        if (pulseStateSearch) {
+          const fallback = !matches.length && stateSearch(currentFilters.state, roleFilter.selectedOptions[0]?.textContent);
+          if (fallback) {
+            const link = pulseStateSearch.querySelector('a');
+            link.href = fallback.url;
+            link.textContent = `Search beyond Hiring Pulse in ${fallback.place} ↗`;
+          }
+          pulseStateSearch.hidden = !fallback;
+        }
         pulseLoadMore.hidden = shown >= matches.length;
         pulseFallback.hidden = true;
         syncStateChart();
@@ -321,6 +339,7 @@
       pulseStatus.textContent = '';
       pulseLoadMore.hidden = true;
       pulseFallback.hidden = false;
+      if (pulseStateSearch) pulseStateSearch.hidden = true;
     }
   }
 

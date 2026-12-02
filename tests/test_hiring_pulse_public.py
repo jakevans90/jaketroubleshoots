@@ -31,7 +31,7 @@ class HiringPulsePublicTests(unittest.TestCase):
             sum(item["freshness"] == "aging" for item in snapshot["postings"]),
         )
         self.assertEqual(len({item["employer_id"] for item in active}), snapshot["summary"]["employersRepresented"])
-        self.assertEqual(len({item["location"]["state"] for item in active if item["location"].get("state")}), snapshot["summary"]["statesRepresented"])
+        self.assertEqual(len({item["state"] for item in snapshot["postings"] if item["state"]}), snapshot["summary"]["statesRepresented"])
         self.assertEqual(len({item["role_category_id"] for item in active}), snapshot["summary"]["roleCategoriesRepresented"])
         self.assertEqual(len(active), sum(item["activePostings"] for item in snapshot["breakdowns"]["roles"]))
         self.assertEqual(len(active), sum(item["activePostings"] for item in snapshot["breakdowns"]["employers"]))
@@ -67,6 +67,18 @@ class HiringPulsePublicTests(unittest.TestCase):
         self.assertTrue(all("description" not in item and "description_snippet" not in item for item in postings))
         self.assertTrue(all(item["lastObserved"] for item in postings))
         self.assertTrue(all(item["freshness"] in {"recent", "retained", "aging"} for item in postings))
+
+    def test_known_wvu_facilities_supply_a_state_without_guessing_other_locations(self):
+        loc = {"text": "2 Locations", "country": "US", "state": None, "remote": False}
+        site = "https://wvumedicine.wd1.myworkdayjobs.com/en-US/WVUH/job/"
+        for facility, expected in [("Berkeley-Medical-Center-BMC", "Martinsburg, WV"),
+                                   ("Ruby-Memorial-Hospital-WVUH", "Morgantown, WV")]:
+            url = site + facility + "/Biomed-Tech_JR10001"
+            self.assertEqual(MODULE.public_location(loc, url), (expected + " · 2 Locations", "WV"))
+            self.assertEqual(MODULE.public_location({**loc, "state": "PA"}, url), ("2 Locations", "PA"))
+            self.assertEqual(MODULE.public_location({**loc, "remote": True}, url), ("2 Locations", None))
+        self.assertEqual(MODULE.public_location(loc, site + "Unknown-Facility/Biomed-Tech_JR1"), ("2 Locations", None))
+        self.assertEqual(MODULE.public_location(loc, "https://example.com/en-US/WVUH/job/Berkeley-Medical-Center-BMC/JR1"), ("2 Locations", None))
 
     def test_optional_salary_and_dates_may_be_missing(self):
         snapshot = MODULE.build_public_snapshot(copy.deepcopy(self.store))

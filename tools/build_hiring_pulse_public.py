@@ -45,6 +45,31 @@ RECENT_OBSERVATION_DAYS = 7
 AGING_OBSERVATION_DAYS = 30
 
 
+# Workday sometimes publishes only "2 Locations". Use the verified primary
+# facility in the canonical job URL; do not guess from the employer name.
+WVU_WORKDAY_PRIMARY_FACILITIES = {
+    "ruby-memorial-hospital-wvuh": "Morgantown, WV",
+    "berkeley-medical-center-bmc": "Martinsburg, WV",
+}
+
+
+def public_location(location: dict[str, Any], url: str) -> tuple[str, str | None]:
+    label = location.get("text") or "Location not listed"
+    state = location.get("state")
+    if state or location.get("remote") or location.get("country") != "US":
+        return label, state
+    parsed = urlsplit(url)
+    parts = parsed.path.casefold().strip("/").split("/")
+    if parsed.hostname == "wvumedicine.wd1.myworkdayjobs.com":
+        if parts[:1] == ["en-us"]:
+            parts = parts[1:]
+        if len(parts) == 4 and parts[:2] == ["wvuh", "job"]:
+            primary = WVU_WORKDAY_PRIMARY_FACILITIES.get(parts[2])
+            if primary:
+                return f"{primary} · {label}", "WV"
+    return label, state
+
+
 def _valid_public_url(value: Any) -> bool:
     if not isinstance(value, str):
         return False
@@ -145,6 +170,7 @@ def build_public_snapshot(store: dict[str, dict[str, Any]], source_config: dict[
         ids.add(item["id"])
         urls.add(url)
         location = item.get("location") or {}
+        display_location, state = public_location(location, url)
         public_postings.append({
             "id": item["id"],
             "title": item["title"],
@@ -152,8 +178,8 @@ def build_public_snapshot(store: dict[str, dict[str, Any]], source_config: dict[
             "employerId": employer["id"],
             "employerType": employer["employer_type"],
             "employerTypeLabel": EMPLOYER_TYPE_LABELS.get(employer["employer_type"], employer["employer_type"]),
-            "location": location.get("text") or "Location not listed",
-            "state": location.get("state"),
+            "location": display_location,
+            "state": state,
             "remote": bool(location.get("remote")),
             "roleCategory": role["label"],
             "roleCategoryId": role["id"],
