@@ -190,6 +190,7 @@ RELATED = {
     "how-fetal-monitors-acquire-fhr-and-toco": ["how-doppler-ultrasound-measures-blood-flow", "how-medical-equipment-measures-pressure", "sensors-and-transducers-basics", "patient-simulators-what-they-actually-simulate", "medical-equipment-cables-and-connectors-inspection-and-isolation"],
     "how-centrifuges-control-speed-and-detect-imbalance": ["sensors-and-transducers-basics", "how-medical-scales-and-load-cells-work", "how-to-compare-your-test-result-to-manufacturer-specification", "how-to-read-and-use-medical-device-event-logs", "the-troubleshooting-process-observe-isolate-test-verify"],
     "how-defibrillator-analyzers-measure-delivered-energy": ["how-defibrillators-charge-and-deliver-energy", "how-defibrillator-pacing-works", "electrical-safety-analyzer-basics", "how-to-compare-your-test-result-to-manufacturer-specification", "pass-fail-limits-and-why-the-test-point-matters"],
+    "how-medical-air-oxygen-blenders-control-fio2": ["how-oxygen-sensors-work-in-ventilators-and-anesthesia-machines", "how-medical-equipment-measures-flow", "how-electronic-flow-control-works-in-an-anesthesia-machine", "how-oxygen-concentrators-produce-oxygen", "how-ventilator-flow-sensors-work"],
 }
 
 ARTICLE_CONFIG = {
@@ -1178,6 +1179,12 @@ ARTICLE_CONFIG = {
         "badge": "Test Equipment",
         "cardNote": "Test loads, voltage and current waveforms, delivered joules, impedance, charge time, synchronization, pacing, and setup verification",
         "plannedTitles": ["Defibrillator Analyzer Basics"],
+    },
+    "how-medical-air-oxygen-blenders-control-fio2": {
+        "description": "A practical explanation of how medical air-oxygen blenders balance inlet pressures, proportion gas flow, maintain selected FiO2, and respond to changing demand or supply failure.",
+        "category": "How Medical Equipment Works",
+        "badge": "Respiratory Equipment",
+        "cardNote": "Medical air and oxygen mixing, pressure balancing, proportioning valves, FiO2 verification, flow demand, alarms, and oxygen sensors",
     },
 }
 
