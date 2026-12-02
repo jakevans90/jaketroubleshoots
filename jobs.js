@@ -97,6 +97,16 @@
     return { place, url: searchLinks(role, place).google };
   }
 
+  function trackOpeningClick(gtag, hostname, posting) {
+    if (typeof gtag !== 'function' || !['jaketroubleshoots.com', 'www.jaketroubleshoots.com'].includes(hostname)) return;
+    gtag('event', 'htm_job_click', {
+      htm_employer: posting.employer,
+      htm_employer_type: posting.employerType,
+      htm_role: posting.roleCategoryId,
+      ...(posting.state ? { htm_state: posting.state } : {}),
+    });
+  }
+
   function stateCountMap(postings) {
     const counts = new Map();
     postings.forEach(posting => {
@@ -105,7 +115,7 @@
     return counts;
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames, stateSearch };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames, stateSearch, trackOpeningClick };
   if (typeof document === 'undefined') return;
 
   const role = document.getElementById('jobs-role');
@@ -174,6 +184,7 @@
     link.target = '_blank';
     link.rel = 'noopener';
     link.textContent = posting.title;
+    link.addEventListener('click', () => trackOpeningClick(window.gtag, window.location.hostname, posting));
     heading.appendChild(link);
     const employer = document.createElement('p');
     employer.className = 'jobs-opening-employer';

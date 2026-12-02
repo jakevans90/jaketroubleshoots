@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames, stateSearch } = require('../jobs.js');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames, stateSearch, trackOpeningClick } = require('../jobs.js');
 
 test('searches encode user text as query parameters, not URL structure', () => {
   const links = searchLinks('imaging service engineer', 'A&B #1 / PA');
@@ -108,4 +110,27 @@ test('a state fallback searches beyond the observed sample without losing the ro
   assert.equal(new URL(result.url).searchParams.get('q'), 'Biomedical Equipment Technician jobs West Virginia');
   assert.equal(new URL(stateSearch('WY', 'All roles').url).searchParams.get('q'), 'biomedical equipment technician jobs Wyoming');
   assert.equal(stateSearch('', 'Imaging Service'), null);
+});
+
+test('homepage and jobs hero link directly to the existing postings heading', () => {
+  const home = readFileSync(join(__dirname, '../index.html'), 'utf8');
+  const jobs = readFileSync(join(__dirname, '../biomed-jobs.html'), 'utf8');
+  assert.match(home, /href="biomed-jobs.html#pulse-openings-heading"[^>]*>Browse Current Openings/);
+  assert.match(jobs, /href="#pulse-openings-heading"[^>]*>Explore Live Openings/);
+  assert.match(jobs, /<h3 id="pulse-openings-heading">/);
+  assert.match(jobs, /href="#hiring-pulse">Hiring Pulse/);
+});
+
+test('posting clicks send only listing metadata through existing production analytics', () => {
+  const calls = [];
+  const send = (...args) => calls.push(args);
+  trackOpeningClick(undefined, 'jaketroubleshoots.com', posting);
+  trackOpeningClick(send, 'localhost', posting);
+  assert.deepEqual(calls, []);
+  trackOpeningClick(send, 'jaketroubleshoots.com', posting);
+  assert.deepEqual(calls[0], ['event', 'htm_job_click', {
+    htm_employer: 'Example Health', htm_employer_type: 'health-system', htm_role: 'bmet', htm_state: 'PA',
+  }]);
+  trackOpeningClick(send, 'www.jaketroubleshoots.com', { ...posting, state: null });
+  assert.equal(Object.hasOwn(calls[1][2], 'htm_state'), false);
 });
