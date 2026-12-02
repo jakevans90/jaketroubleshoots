@@ -134,3 +134,14 @@ test('posting clicks send only listing metadata through existing production anal
   trackOpeningClick(send, 'www.jaketroubleshoots.com', { ...posting, state: null });
   assert.equal(Object.hasOwn(calls[1][2], 'htm_state'), false);
 });
+
+test('the no-degree pilot is reachable and dates its employer examples', () => {
+  const jobs = readFileSync(join(__dirname, '../biomed-jobs.html'), 'utf8');
+  assert.match(jobs, /href="#biomed-without-college"/);
+  const section = jobs.match(/<section id="biomed-without-college"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  assert.equal((section.match(/<li>/g) || []).length, 3);
+  assert.equal((section.match(/href="https:\/\//g) || []).length, 3);
+  assert.match(section, /<time datetime="2026-12-02">/);
+  assert.match(section, /href="#find-jobs"/);
+});
