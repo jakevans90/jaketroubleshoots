@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Defibrillator Analyzers Measure Delivered Energy | Jake Troubleshoots</title>
+  <meta name="description" content="A practical explanation of how defibrillator analyzers use a defined load to capture a shock waveform, calculate delivered energy, and separate defibrillator failures from setup or analyzer problems.">
+  <link rel="stylesheet" href="../style.css?v=20260920-2">
+  <link rel="icon" type="image/x-icon" href="../images/favicon.ico">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-1L34E3TJL6"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-1L34E3TJL6');</script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js?client=ca-pub-8569368568902704" crossorigin="anonymous"></script>
+  <link rel="canonical" href="https://jaketroubleshoots.com/biomed-basics/how-defibrillator-analyzers-measure-delivered-energy.html" />
+  <script src="../social-links.js" defer></script>
+</head>
+<body class="biomed-article">
+<a class="skip-link" href="#page-heading">Skip to content</a>
+<header>
+  <a href="../index.html" class="site-logo"><img src="../images/logo.png" alt="Jake Troubleshoots Logo" class="site-icon"><span class="logo-text">Jake Troubleshoots</span></a>
+  <nav class="site-primary-nav" aria-label="Primary navigation"><a href="../guides.html">Guides</a><a href="../preventive-maintenance.html">PMs</a><a href="../biomed-basics.html">Basics</a><a href="../search.html">Search</a><details class="site-nav-more"><summary>More</summary><div class="site-nav-menu"><a href="../biomed-education-certifications.html">Education &amp; Certifications</a><a href="../biomed-jobs.html">Biomed Jobs</a><a href="../vendors.html">Vendors</a><a href="../index.html#biomed-quiz">Biomed Quiz</a><a href="../contact.html">About &amp; Contact</a></div></details></nav>
+</header>
+<section class="hero">
+  <h1 id="page-heading" tabindex="-1">How Defibrillator Analyzers Measure Delivered Energy</h1>
+  <p>How a defibrillator analyzer captures a high-energy electrical pulse, calculates delivered joules, evaluates the waveform, and helps determine whether a failed energy test comes from the defibrillator, the analyzer, or the connection between them</p>
+  <p style="max-width:760px; margin:10px auto 0; font-size:0.95em;">A defibrillator can give a technician an impressive amount of confidence without actually proving very much.</p>
+  <div class="hero-buttons" style="margin-top:20px; display:flex; justify-content:center; gap:12px; flex-wrap:wrap;"><a href="../biomed-basics.html" class="hero-button">Back to Biomed Basics</a></div>
+</section>
+<main>
+  <section class="content-box" id="what-this-page-explains">
+    <h3>What This Page Explains</h3>
+    <p>This page explains how defibrillator analyzers measure delivered energy, why the test load matters, how joules are calculated from voltage and current over time, and why the selected energy setting is not the same thing as measured output.</p>
+    <p>It also covers monophasic and biphasic waveforms, transthoracic impedance, internal energy storage, analyzer sampling, peak voltage and current, synchronization timing, pacing measurements, test connections, common PM failures, and how to distinguish a genuine defibrillator problem from an analyzer or setup problem.</p>
+    <p>The focus is on understanding the measurement and using it correctly during clinical engineering service—not modifying high-voltage circuits or performing internal high-voltage testing.</p>
+  </section>
+
+  <section class="content-box" id="the-simple-version">
+    <h3>The Simple Version</h3>
+    <p>A defibrillator analyzer measures the electrical energy a defibrillator delivers into a known test load. During the test, the defibrillator releases a brief, high-energy pulse through an approved output connection. The analyzer provides a specified impedance, captures the voltage across that impedance, and determines the current flowing through it. From those measurements, the analyzer calculates instantaneous electrical power and adds that power over the duration of the discharge to determine the energy delivered in joules.</p>
+    <p>The basic physics comes from the relationship between voltage, current, power, and time. Electrical power is voltage multiplied by current. A defibrillation pulse changes continuously, so the analyzer cannot calculate its energy by multiplying one voltage reading by one current reading. It must measure how the waveform changes throughout the pulse and integrate the power over time. A device can reach a high peak voltage yet deliver less energy than expected if the pulse is too short, while a lower peak voltage may still deliver substantial energy over a different waveform duration.</p>
+    <p>The analyzer's load impedance is critical because it affects how the defibrillator behaves during discharge. Modern biphasic defibrillators may adjust waveform duration, current, or other parameters based on the measured patient impedance. The same selected energy can therefore produce different waveform shapes at different loads. When a unit fails testing, preserve selected energy, measured joules, load impedance, waveform type, pulse duration, peak values, connection method, and the exact OEM test requirement before deciding whether the defibrillator is defective.</p>
+  </section>
+
+  <section class="content-box" id="start-with-what-a-joule-actually-means">
+    <h3>Start With What a Joule Actually Means</h3>
+    <p>The front panel of a defibrillator usually displays energy in joules.</p>
+    <p>A joule is a unit of energy.</p>
+    <p>It is not a unit of voltage, current, or electrical power.</p>
+    <p>That distinction is important because a defibrillator delivers energy through an electrical pulse whose voltage and current change throughout the discharge.</p>
+    <p>The fundamental relationship is:</p>
+    <p><strong>Energy = Power × Time</strong></p>
+    <p>For constant electrical power, that relationship is straightforward.</p>
+    <p>If a device delivers 100 watts for 2 seconds, it transfers:</p>
+    <p>200 joules.</p>
+    <p>But a defibrillator does not deliver constant power for several seconds.</p>
+    <p>Its discharge usually occurs over milliseconds, and the electrical power changes dramatically during that short interval.</p>
+    <p>That makes energy measurement more complicated.</p>
+    <p>The analyzer must evaluate the entire pulse rather than one instant.</p>
+  </section>
+
+  <section class="content-box" id="voltage-current-and-resistance">
+    <h3>Voltage, current, and resistance</h3>
+    <p>In a simple resistive circuit, electrical power can be calculated using:</p>
+    <p><strong>P = V × I</strong></p>
+    <p>where:</p>
+    <ul>
+      <li>P is power in watts.</li>
+      <li>V is voltage.</li>
+      <li>I is current.</li>
+    </ul>
+    <p>Ohm's law gives another relationship:</p>
+    <p><strong>V = I × R</strong></p>
+    <p>For a resistive load, these equations can be combined:</p>
+    <p><strong>P = V² / R</strong></p>
+    <p>or:</p>
+    <p><strong>P = I²R</strong></p>
+    <p>These equations explain why the analyzer needs to know the load.</p>
+    <p>Voltage alone is not enough to determine delivered energy.</p>
+    <p>A 1,000-volt pulse into one resistance does not transfer the same amount of power as an otherwise identical 1,000-volt pulse into a different resistance.</p>
+    <p>The load changes the current.</p>
+    <p>The current changes the power.</p>
+    <p>And power over time determines the delivered energy.</p>
+  </section>
+
+  <section class="content-box" id="how-the-analyzer-calculates-delivered-joules">
+    <h3>How the Analyzer Calculates Delivered Joules</h3>
+    <p>The analyzer captures a series of measurements while the shock occurs.</p>
+    <p>Conceptually, it measures the voltage waveform across its internal test load.</p>
+    <p>If the load is known, current can be calculated from that voltage. Some analyzer designs may also use dedicated current-measurement circuitry.</p>
+    <p>The analyzer then calculates instantaneous power at many points throughout the discharge.</p>
+    <p>Finally, it adds those small portions of energy together.</p>
+    <p>The mathematical relationship is:</p>
+    <p>\[ E=\int_{t_0}^{t_1} V(t)I(t)\,dt \]</p>
+    <p>For a known resistive load, this can also be expressed as:</p>
+    <p>\[ E=\int_{t_0}^{t_1}\frac{V(t)^2}{R}\,dt \]</p>
+    <p>The integral simply means:</p>
+    <p><strong>Add the electrical energy delivered at every moment throughout the pulse.</strong></p>
+    <p>That is what the analyzer is doing electronically.</p>
+  </section>
+
+  <section class="content-box" id="a-simplified-example">
+    <h3>A simplified example</h3>
+    <p>Imagine a defibrillator delivering a hypothetical constant 2,000 volts across a 50-ohm resistor for 5 milliseconds.</p>
+    <p>The electrical power would be:</p>
+    <p>\[ P=\frac{2000^2}{50} \]</p>
+    <p>\[ P=80{,}000\text{ W} \]</p>
+    <p>The duration is:</p>
+    <p>\[ 0.005\text{ seconds} \]</p>
+    <p>So the total energy would be:</p>
+    <p>\[ E=80{,}000\times0.005 \]</p>
+    <p>\[ E=400\text{ J} \]</p>
+    <p>That example is intentionally simplified.</p>
+    <p>A real defibrillator pulse is not a constant 2,000-volt rectangle.</p>
+    <p>Its voltage and current generally change throughout the discharge. Depending on the waveform, the polarity may also reverse.</p>
+    <p>The analyzer must therefore sample the actual waveform and integrate the changing power.</p>
+    <p>The important lesson is that a very large instantaneous power can exist for only a few milliseconds.</p>
+    <p>That is how a defibrillator can transfer hundreds of joules in a very short period.</p>
+  </section>
+
+  <section class="content-box" id="why-the-test-load-matters">
+    <h3>Why the Test Load Matters</h3>
+    <p>A defibrillator does not discharge into empty space.</p>
+    <p>It needs an electrical path between its therapy electrodes.</p>
+    <p>In clinical use, that path includes the electrodes and the patient's body. The electrical impedance of that path influences the resulting waveform.</p>
+    <p>During a controlled bench test, the analyzer replaces the patient with a defined electrical load.</p>
+    <p>A common test impedance is:</p>
+    <p><strong>50 ohms.</strong></p>
+    <p>However, 50 ohms is not a universal requirement for every test.</p>
+    <p>Some analyzers allow selectable loads such as 25, 50, 75, 100, 125, 150, or 175 ohms, depending on model. Defibrillator manufacturers may specify different values or test sequences for different performance checks.</p>
+    <p>The correct load is the one required by the applicable OEM procedure.</p>
+  </section>
+
+  <section class="content-box" id="why-changing-impedance-changes-the-test">
+    <h3>Why changing impedance changes the test</h3>
+    <p>Suppose the analyzer uses a lower resistance.</p>
+    <p>For a given voltage:</p>
+    <p>More current flows.</p>
+    <p>If resistance increases:</p>
+    <p>Less current flows at that same voltage.</p>
+    <p>But modern defibrillators are not necessarily simple fixed-voltage sources.</p>
+    <p>Some actively modify their delivered waveform in response to load impedance.</p>
+    <p>That means changing the analyzer load can change both the current and the waveform produced by the defibrillator.</p>
+    <p>You cannot assume the same pulse shape will appear at every resistance.</p>
+    <p>This is particularly important when testing impedance-compensated biphasic systems.</p>
+  </section>
+
+  <section class="content-box" id="how-the-defibrillator-stores-energy-before-the-shock">
+    <h3>How the Defibrillator Stores Energy Before the Shock</h3>
+    <p>Before discussing the measured pulse, it helps to understand where the energy comes from.</p>
+    <p>Most conventional defibrillators use a high-voltage energy-storage capacitor.</p>
+    <p>The unit begins with electrical power from:</p>
+    <ul>
+      <li>AC power supply</li>
+      <li>Internal battery</li>
+    </ul>
+    <p>A charging circuit converts that available power into high voltage and stores energy in the capacitor.</p>
+    <p>The stored energy in an ideal capacitor is:</p>
+    <p>\[ E=\frac{1}{2}CV^2 \]</p>
+    <p>where:</p>
+    <ul>
+      <li>E is stored energy in joules.</li>
+      <li>C is capacitance in farads.</li>
+      <li>V is capacitor voltage.</li>
+    </ul>
+    <p>The squared voltage term matters.</p>
+    <p>Increasing capacitor voltage increases stored energy significantly.</p>
+    <p>That is why the charging system must control high voltage very carefully.</p>
+  </section>
+
+  <section class="content-box" id="stored-energy-is-not-the-same-as-delivered-energy">
+    <h3>Stored energy is not the same as delivered energy</h3>
+    <p>This is one of the most important distinctions in defibrillator testing.</p>
+    <p>The capacitor stores energy.</p>
+    <p>But not all of that energy necessarily reaches the external load.</p>
+    <p>Some energy may remain in the capacitor after the pulse or be dissipated elsewhere in the circuit.</p>
+    <p>Modern waveform-control systems may intentionally stop or reverse the discharge at specific points.</p>
+    <p>So a defibrillator's internal calculation of capacitor energy is not an independent measurement of energy delivered into the analyzer.</p>
+    <p>The analyzer measures what actually arrives at the test load.</p>
+    <p>That is why it is useful.</p>
+  </section>
+
+  <section class="content-box" id="what-happens-during-the-discharge">
+    <h3>What Happens During the Discharge</h3>
+    <p>Once the defibrillator is charged and the discharge command is accepted, the output stage connects the stored energy to the therapy circuit in a controlled way.</p>
+    <p>The exact circuit depends on the defibrillator and waveform technology.</p>
+    <p>A simplified chain is:</p>
+    <p><strong>Battery / AC Power</strong></p>
+    <p>↓</p>
+    <p><strong>Charging Circuit</strong></p>
+    <p>↓</p>
+    <p><strong>High-Voltage Capacitor</strong></p>
+    <p>↓</p>
+    <p><strong>Discharge Switching Circuit</strong></p>
+    <p>↓</p>
+    <p><strong>Therapy Cable and Electrodes</strong></p>
+    <p>↓</p>
+    <p><strong>Analyzer Load</strong></p>
+    <p>The analyzer captures the electrical pulse at the end of that chain.</p>
+    <p>If the output differs from specification, the fault could be anywhere upstream of the load—or in the load connection or measurement setup itself.</p>
+    <p>The analyzer tells you what was delivered.</p>
+    <p>It does not automatically tell you which internal component caused the result.</p>
+  </section>
+
+  <section class="content-box" id="monophasic-and-biphasic-waveforms">
+    <h3>Monophasic and Biphasic Waveforms</h3>
+    <p>Two major waveform families encountered in defibrillation are monophasic and biphasic.</p>
+  </section>
+
+  <section class="content-box" id="monophasic">
+    <h3>Monophasic</h3>
+    <p>A monophasic waveform sends current through the load in one direction during the principal discharge.</p>
+    <p>Older defibrillators commonly used monophasic damped-sine or truncated-exponential waveforms.</p>
+    <p>The current rises or begins at a high value and then decreases over time according to the circuit.</p>
+    <p>Although the waveform may be very different from a simple rectangular pulse, its principal current direction remains the same.</p>
+  </section>
+
+  <section class="content-box" id="biphasic">
+    <h3>Biphasic</h3>
+    <p>A biphasic waveform reverses current direction during the discharge.</p>
+    <p>The first phase sends current one way.</p>
+    <p>The second phase sends current in the opposite direction.</p>
+    <p>Modern external defibrillators commonly use biphasic waveform technology.</p>
+    <p>Depending on manufacturer, the waveform may be a biphasic truncated exponential or another controlled biphasic design.</p>
+    <p>The pulse may change shape based on patient impedance.</p>
+  </section>
+
+  <section class="content-box" id="why-both-phases-count-toward-delivered-energy">
+    <h3>Why both phases count toward delivered energy</h3>
+    <p>When current reverses direction, the measured voltage across the resistive load also changes polarity under a consistent measurement convention.</p>
+    <p>Because energy dissipated in a resistor is related to current squared or voltage squared, both phases transfer energy into the load.</p>
+    <p>The analyzer does not subtract the second phase's energy simply because its polarity is opposite.</p>
+    <p>It calculates energy delivered during the complete pulse.</p>
+    <p>This is why waveform-aware measurement matters.</p>
+  </section>
+
+  <section class="content-box" id="the-analyzer-measures-more-than-joules">
+    <h3>The Analyzer Measures More Than Joules</h3>
+    <p>A defibrillator analyzer may provide several values from one captured discharge.</p>
+    <p>Depending on model, those can include:</p>
+    <ul>
+      <li>Delivered energy</li>
+      <li>Peak voltage</li>
+      <li>Peak current</li>
+      <li>Pulse duration</li>
+      <li>Waveform characteristics</li>
+      <li>Charge time, when tested through an appropriate sequence</li>
+      <li>Synchronization delay</li>
+    </ul>
+    <p>Each value answers a different question.</p>
+  </section>
+
+  <section class="content-box" id="delivered-energy">
+    <h3>Delivered energy</h3>
+    <p>How much electrical energy reached the load?</p>
+  </section>
+
+  <section class="content-box" id="peak-voltage">
+    <h3>Peak voltage</h3>
+    <p>What was the maximum instantaneous voltage magnitude observed?</p>
+  </section>
+
+  <section class="content-box" id="peak-current">
+    <h3>Peak current</h3>
+    <p>What was the maximum instantaneous current magnitude?</p>
+  </section>
+
+  <section class="content-box" id="pulse-duration">
+    <h3>Pulse duration</h3>
+    <p>How long did the significant discharge waveform last?</p>
+  </section>
+
+  <section class="content-box" id="waveform-shape">
+    <h3>Waveform shape</h3>
+    <p>Did the pulse follow the expected general pattern?</p>
+    <p>A defibrillator may deliver approximately the correct joules but have an abnormal waveform characteristic.</p>
+    <p>That would deserve investigation rather than an automatic pass based only on total energy.</p>
+  </section>
+
+  <section class="content-box" id="why-peak-voltage-does-not-prove-energy-accuracy">
+    <h3>Why Peak Voltage Does Not Prove Energy Accuracy</h3>
+    <p>Imagine two hypothetical pulses.</p>
+    <p>The first reaches a very high voltage but decays extremely quickly.</p>
+    <p>The second has a lower initial voltage but continues transferring energy for a longer period.</p>
+    <p>Depending on their complete current and voltage profiles, both could deliver similar energy.</p>
+    <p>This is why an analyzer cannot simply measure maximum voltage and call that the delivered joules.</p>
+    <p><strong>Energy depends on the complete pulse.</strong></p>
+    <p>A defibrillator with an abnormal discharge path might reach the expected peak voltage but terminate too early.</p>
+    <p>Another might have a longer-than-expected pulse.</p>
+    <p>Both situations can affect the delivered-energy measurement.</p>
+  </section>
+
+  <section class="content-box" id="sampling-a-pulse-that-lasts-milliseconds">
+    <h3>Sampling a Pulse That Lasts Milliseconds</h3>
+    <p>The analyzer has to capture a fast electrical event.</p>
+    <p>A digital measurement system typically uses:</p>
+    <ul>
+      <li>Input attenuation or signal conditioning</li>
+      <li>Analog-to-digital conversion</li>
+      <li>High-speed sampling</li>
+      <li>Waveform processing</li>
+    </ul>
+    <p>The incoming signal is much larger and faster than ordinary low-voltage measurements.</p>
+    <p>The analyzer conditions it so its measurement electronics can capture the waveform safely.</p>
+    <p>The sampling system records many points during the discharge.</p>
+    <p>Those measurements are used to estimate energy, peak values, duration, and other supported parameters.</p>
+    <p>This is different from using a handheld digital multimeter.</p>
+    <p>A typical multimeter is not designed to capture and integrate a defibrillation pulse and must never be substituted for an approved defibrillator analyzer.</p>
+  </section>
+
+  <section class="content-box" id="analyzer-accuracy-has-limits-too">
+    <h3>Analyzer Accuracy Has Limits Too</h3>
+    <p>A defibrillator analyzer is a measurement instrument.</p>
+    <p>It has:</p>
+    <ul>
+      <li>Accuracy specifications</li>
+      <li>Load tolerances</li>
+      <li>Calibration requirements</li>
+      <li>Measurement ranges</li>
+    </ul>
+    <p>Suppose a defibrillator is set to 200 joules.</p>
+    <p>The analyzer reports:</p>
+    <p>196 joules.</p>
+    <p>That number is not necessarily the exact mathematical truth down to the last joule.</p>
+    <p>The analyzer has measurement uncertainty.</p>
+    <p>The defibrillator manufacturer also has an allowed energy-output tolerance.</p>
+    <p>The proper determination is made by comparing the measurement to the OEM's applicable acceptance limits while considering the analyzer's specifications and facility test procedure.</p>
+    <p>Do not invent a universal percentage tolerance.</p>
+    <p>A pass/fail limit for one model may not apply to another.</p>
+  </section>
+
+  <section class="content-box" id="calibration-is-not-the-same-as-verification">
+    <h3>Calibration Is Not the Same as Verification</h3>
+    <p>When a defibrillator analyzer is calibrated, its measurement performance is compared against appropriate reference standards.</p>
+    <p>That establishes confidence in its readings within the stated uncertainty and measurement conditions.</p>
+    <p>But a calibration sticker does not prove the analyzer will remain correct forever.</p>
+    <p>It also does not prove the operator selected the correct:</p>
+    <ul>
+      <li>Load</li>
+      <li>Mode</li>
+      <li>Adapter</li>
+      <li>Test sequence</li>
+    </ul>
+    <p>A calibrated instrument used incorrectly can produce an invalid result.</p>
+    <p>That is why test setup matters just as much as calibration status.</p>
+  </section>
+
+  <section class="content-box" id="therapy-pads-paddles-and-adapters">
+    <h3>Therapy Pads, Paddles, and Adapters</h3>
+    <p>The electrical connection between the defibrillator and analyzer is part of the measured system.</p>
+    <p>Some analyzers accept:</p>
+    <ul>
+      <li>External paddles</li>
+      <li>Therapy-pad adapters</li>
+      <li>Dedicated therapy-cable connections</li>
+    </ul>
+    <p>depending on their design.</p>
+    <p>The appropriate connection method must be used for the defibrillator being tested.</p>
+  </section>
+
+  <section class="content-box" id="why-a-poor-connection-matters">
+    <h3>Why a poor connection matters</h3>
+    <p>A damaged therapy cable, contaminated contact, poorly seated adapter, or incompatible connection can change the electrical path.</p>
+    <p>That may produce:</p>
+    <ul>
+      <li>Abnormal impedance indication</li>
+      <li>No shock delivery</li>
+      <li>Intermittent discharge</li>
+      <li>Unexpected measurement</li>
+    </ul>
+    <p>A failed energy test therefore does not automatically prove a failed high-voltage board.</p>
+    <p>The external delivery path should be verified first.</p>
+  </section>
+
+  <section class="content-box" id="never-improvise-a-defibrillation-load">
+    <h3>Never improvise a defibrillation load</h3>
+    <p>An approved analyzer is specifically designed to receive and measure defibrillation pulses.</p>
+    <p>Do not substitute loose resistors, ordinary electrical test leads, or improvised discharge paths.</p>
+    <p>Defibrillators contain potentially lethal stored energy even after external power is removed.</p>
+    <p>Follow approved OEM and analyzer instructions.</p>
+  </section>
+
+  <section class="content-box" id="why-a-unit-may-charge-but-refuse-to-shock">
+    <h3>Why a Unit May Charge but Refuse to Shock</h3>
+    <p>The defibrillator's charge function and discharge function are separate stages.</p>
+    <p>A unit can successfully charge its energy-storage capacitor and still inhibit delivery.</p>
+    <p>Possible reasons include:</p>
+    <ul>
+      <li>Therapy connection not detected</li>
+      <li>Measured impedance outside the allowed range</li>
+      <li>Discharge command not accepted</li>
+      <li>Internal fault</li>
+      <li>Safety interlock</li>
+    </ul>
+    <p>Depending on model, the defibrillator may intentionally dump the stored charge internally rather than release it through the therapy output.</p>
+    <p>From the outside, the technician might hear a sound or see the charge indication disappear.</p>
+    <p>That does not prove energy reached the analyzer.</p>
+    <p>The measured-energy result is what distinguishes actual delivered output from an internally terminated or unsuccessful discharge.</p>
+  </section>
+
+  <section class="content-box" id="understanding-impedance-related-faults">
+    <h3>Understanding Impedance-Related Faults</h3>
+    <p>Modern defibrillators often monitor the impedance of the therapy circuit.</p>
+    <p>During a controlled analyzer test, the device should recognize an impedance consistent with the approved test setup.</p>
+    <p>If the unit reports:</p>
+    <p><strong>High impedance</strong></p>
+    <p>or:</p>
+    <p><strong>Poor pad contact,</strong></p>
+    <p>it may refuse to deliver a shock.</p>
+    <p>That could come from:</p>
+    <ul>
+      <li>Incorrect adapter</li>
+      <li>Loose cable</li>
+      <li>Damaged therapy pads or test connection</li>
+      <li>Actual impedance outside the expected range</li>
+      <li>Impedance-measurement problem</li>
+    </ul>
+    <p>A technician should verify the external setup before concluding that the defibrillator's impedance-sensing circuit is defective.</p>
+  </section>
+
+  <section class="content-box" id="energy-accuracy-across-several-settings">
+    <h3>Energy Accuracy Across Several Settings</h3>
+    <p>A defibrillator may pass a 200-joule test and still fail at a lower setting.</p>
+    <p>Or it may pass at lower energy levels and fail at maximum output.</p>
+    <p>That is why the OEM PM may require testing several energy settings.</p>
+    <p>Different energy selections may use different charging targets or waveform parameters.</p>
+    <p>The selected points test more than one part of the energy-control range.</p>
+  </section>
+
+  <section class="content-box" id="low-energy-accuracy">
+    <h3>Low-energy accuracy</h3>
+    <p>May expose problems in charge regulation or waveform control that are less obvious at higher settings.</p>
+  </section>
+
+  <section class="content-box" id="high-energy-accuracy">
+    <h3>High-energy accuracy</h3>
+    <p>Places greater demand on:</p>
+    <ul>
+      <li>Charging circuit</li>
+      <li>Energy-storage components</li>
+      <li>Discharge components</li>
+      <li>Therapy delivery path</li>
+    </ul>
+    <p>A pattern of failures across settings is much more informative than one isolated number.</p>
+  </section>
+
+  <section class="content-box" id="charge-time-is-a-separate-performance-test">
+    <h3>Charge Time Is a Separate Performance Test</h3>
+    <p>Suppose the unit accurately delivers:</p>
+    <p>200 joules.</p>
+    <p>But it takes significantly longer than allowed to charge.</p>
+    <p>The delivered-energy measurement passed.</p>
+    <p>The charge-time test failed.</p>
+    <p>Those results point toward different parts of the system.</p>
+    <p>Slow charging can involve:</p>
+    <ul>
+      <li>Weak battery</li>
+      <li>Charging circuit</li>
+      <li>Power-supply limitation</li>
+      <li>Energy-storage components</li>
+    </ul>
+    <p>depending on architecture.</p>
+    <p>A unit may eventually reach the correct energy while still being unacceptable because it cannot charge within the specified time.</p>
+    <p>This is another reason a PM should evaluate more than delivered joules.</p>
+  </section>
+
+  <section class="content-box" id="battery-condition-can-affect-charge-performance">
+    <h3>Battery Condition Can Affect Charge Performance</h3>
+    <p>A defibrillator battery may appear fully charged but have poor capacity or high internal resistance.</p>
+    <p>During ordinary operation, the display and monitor electronics may draw relatively little power.</p>
+    <p>During charging, the unit may demand considerably more current.</p>
+    <p>A weak battery can experience a voltage drop under that load.</p>
+    <p>The defibrillator may then:</p>
+    <ul>
+      <li>Charge slowly</li>
+      <li>Abort charging</li>
+      <li>Shut down</li>
+      <li>Report battery fault</li>
+    </ul>
+    <p>This is why battery performance should be evaluated under the manufacturer's specified conditions.</p>
+    <p>An idle battery-voltage reading is not enough.</p>
+  </section>
+
+  <section class="content-box" id="testing-from-ac-versus-battery">
+    <h3>Testing From AC Versus Battery</h3>
+    <p>Some defibrillator PM procedures distinguish between operation on:</p>
+    <ul>
+      <li>External AC power</li>
+      <li>Internal battery</li>
+    </ul>
+    <p>If the unit charges properly from AC but struggles on battery, the power source becomes highly relevant.</p>
+    <p>If it struggles from both sources, shared charging circuitry becomes more interesting.</p>
+    <p>The comparison is useful because it helps separate the battery and power-input path from the common high-voltage charging system.</p>
+  </section>
+
+  <section class="content-box" id="synchronized-cardioversion-timing">
+    <h3>Synchronized Cardioversion Timing</h3>
+    <p>Defibrillator analyzers often support synchronization testing.</p>
+    <p>This is a separate function from energy accuracy.</p>
+    <p>In synchronized mode, the defibrillator is intended to deliver the pulse in relation to an identified ECG R wave.</p>
+    <p>The analyzer can provide a simulated ECG signal and measure the timing between the relevant reference event and the defibrillation pulse.</p>
+    <p>The result is typically expressed in:</p>
+    <p><strong>Milliseconds.</strong></p>
+  </section>
+
+  <section class="content-box" id="why-timing-matters">
+    <h3>Why timing matters</h3>
+    <p>The device must correctly detect the ECG event and coordinate discharge.</p>
+    <p>A unit can deliver accurate energy while its synchronization timing is wrong.</p>
+    <p>That would be a different safety problem.</p>
+  </section>
+
+  <section class="content-box" id="what-the-analyzer-actually-measures">
+    <h3>What the analyzer actually measures</h3>
+    <p>It measures the timing relationship between the simulated ECG event and the detected shock.</p>
+    <p>It does not prove every possible clinical ECG rhythm will be identified perfectly.</p>
+    <p>The measurement validates performance under the specified simulated condition.</p>
+  </section>
+
+  <section class="content-box" id="pacing-is-another-separate-test">
+    <h3>Pacing Is Another Separate Test</h3>
+    <p>Monitor-defibrillators may provide transcutaneous pacing.</p>
+    <p>A capable defibrillator analyzer can evaluate pacing output.</p>
+    <p>This is not the same as measuring a defibrillation shock.</p>
+    <p>Pacing uses repeated electrical pulses with much lower energy than defibrillation.</p>
+    <p>Depending on analyzer capabilities, pacing tests may measure:</p>
+    <ul>
+      <li>Pulse current</li>
+      <li>Pulse width</li>
+      <li>Pulse rate</li>
+      <li>Output behavior under a defined load</li>
+    </ul>
+    <p>A defibrillator can pass its energy-output tests while failing pacing output.</p>
+    <p>Conversely, a functioning pacer does not prove the defibrillation circuit is healthy.</p>
+    <p>The systems may share some electronics while using different output-control functions.</p>
+  </section>
+
+  <section class="content-box" id="why-a-defibrillator-analyzer-is-more-than-an-energy-meter">
+    <h3>Why a Defibrillator Analyzer Is More Than an Energy Meter</h3>
+    <p>A good analyzer allows several different functions to be evaluated through one controlled testing platform.</p>
+    <p>But those functions must remain conceptually separate.</p>
+    <p><strong>Energy testing</strong> evaluates the defibrillation pulse.</p>
+    <p><strong>Synchronization testing</strong> evaluates discharge timing relative to ECG.</p>
+    <p><strong>Pacing testing</strong> evaluates repetitive pacing pulses.</p>
+    <p><strong>ECG simulation</strong> evaluates monitoring and detection behavior.</p>
+    <p>Passing one function does not establish that the others passed.</p>
+    <p>This is especially important when documenting PM completion.</p>
+  </section>
+
+  <section class="content-box" id="what-happens-when-measured-energy-is-too-low">
+    <h3>What Happens When Measured Energy Is Too Low?</h3>
+    <p>Suppose the defibrillator is selected for:</p>
+    <p>200 J.</p>
+    <p>The analyzer reports:</p>
+    <p>155 J.</p>
+    <p>The first response should be to verify the test conditions.</p>
+    <p>Was the analyzer configured correctly?</p>
+    <p>Was the proper impedance selected?</p>
+    <p>Was the therapy adapter connected securely?</p>
+    <p>Was the correct output mode used?</p>
+    <p>Was the analyzer ready to capture the discharge?</p>
+    <p>If the setup is correct and the result reproduces, the defibrillator itself becomes more suspicious.</p>
+    <p>Possible contributing areas include:</p>
+    <ul>
+      <li>Insufficient capacitor charge</li>
+      <li>Charging-voltage regulation</li>
+      <li>Energy-storage degradation</li>
+      <li>Discharge switching</li>
+      <li>Abnormal waveform termination</li>
+      <li>Excessive resistance in the delivery path</li>
+    </ul>
+    <p>The analyzer result proves an abnormal output under the test conditions.</p>
+    <p>It does not, by itself, identify which of those components failed.</p>
+  </section>
+
+  <section class="content-box" id="what-happens-when-measured-energy-is-too-high">
+    <h3>What Happens When Measured Energy Is Too High?</h3>
+    <p>Excessive delivered energy deserves just as much attention as insufficient energy.</p>
+    <p>Possible causes include problems with:</p>
+    <ul>
+      <li>Charge regulation</li>
+      <li>Waveform control</li>
+      <li>Energy calibration</li>
+      <li>Measurement setup</li>
+    </ul>
+    <p>Again, verify the independent instrument and test configuration before drawing conclusions.</p>
+    <p>Do not simply adjust a calibration parameter until the reading falls inside the pass range.</p>
+    <p>You need to understand why the system was delivering the wrong energy.</p>
+    <p>The purpose of calibration is to establish correct performance, not hide an unresolved hardware problem.</p>
+  </section>
+
+  <section class="content-box" id="a-unit-can-pass-energy-and-still-have-an-abnormal-waveform">
+    <h3>A Unit Can Pass Energy and Still Have an Abnormal Waveform</h3>
+    <p>Imagine the analyzer reports energy within the manufacturer's tolerance.</p>
+    <p>But the waveform duration or shape differs significantly from the applicable specification.</p>
+    <p>That could indicate an abnormal discharge condition.</p>
+    <p>The energy calculation alone does not describe every characteristic of the pulse.</p>
+    <p>This is why some OEM procedures specify waveform-related checks in addition to total joules.</p>
+    <p>The reverse can also occur: a recognizable waveform may deliver the wrong total energy.</p>
+    <p>Both the shape and the energy matter when required by the manufacturer.</p>
+  </section>
+
+  <section class="content-box" id="a-controlled-test-sequence">
+    <h3>A Controlled Test Sequence</h3>
+    <p>A reliable defibrillator test begins before the Charge button is pressed.</p>
+    <p>Start by identifying the exact defibrillator model, approved therapy connection, applicable manufacturer procedure, and analyzer configuration.</p>
+    <p>Confirm that the analyzer is appropriate for the waveform and energy range being tested and that its calibration status is acceptable.</p>
+    <p>Inspect the external therapy connection and use the manufacturer's specified adapter or paddle-test arrangement.</p>
+    <p>Then perform the required tests in the prescribed sequence.</p>
+    <p>Depending on the model, that sequence may include:</p>
+    <ul>
+      <li>Selected energy levels</li>
+      <li>Delivered-energy measurement</li>
+      <li>Charge-time measurement</li>
+      <li>Impedance behavior</li>
+      <li>Synchronized discharge</li>
+      <li>Pacing output</li>
+      <li>Alarm and functional checks</li>
+    </ul>
+    <p>Document the actual measured values rather than writing only:</p>
+    <p><strong>Pass.</strong></p>
+    <p>A record showing selected energy, measured energy, impedance, and test result is much more useful during future troubleshooting.</p>
+  </section>
+
+  <section class="content-box" id="compare-with-historical-pm-results">
+    <h3>Compare With Historical PM Results</h3>
+    <p>Historical data can reveal deterioration that one PM might not make obvious.</p>
+    <p>Suppose the same defibrillator previously measured:</p>
+    <p>198 J.</p>
+    <p>Then:</p>
+    <p>195 J.</p>
+    <p>Then:</p>
+    <p>189 J.</p>
+    <p>All readings may still be within the applicable tolerance.</p>
+    <p>But the trend may deserve attention if the test conditions and analyzer are comparable.</p>
+    <p>However, comparing values from different analyzers or different loads without accounting for those differences can create false trends.</p>
+    <p>A useful history requires consistent conditions.</p>
+  </section>
+
+  <section class="content-box" id="do-not-confuse-measurement-variation-with-hardware-drift">
+    <h3>Do Not Confuse Measurement Variation With Hardware Drift</h3>
+    <p>Small differences between repeated energy tests can occur because of:</p>
+    <ul>
+      <li>Analyzer measurement uncertainty</li>
+      <li>Defibrillator output variation</li>
+      <li>Connection differences</li>
+      <li>Load and waveform behavior</li>
+    </ul>
+    <p>A single result differing slightly from the previous year's value is not automatically a sign of a failing capacitor.</p>
+    <p>Look for:</p>
+    <ul>
+      <li>Repeatability</li>
+      <li>Consistent test setup</li>
+      <li>Directional trends</li>
+      <li>Associated faults</li>
+    </ul>
+    <p>Evidence matters more than one unexpected number.</p>
+  </section>
+
+  <section class="content-box" id="real-world-example-selected-200-j-analyzer-reads-160-j">
+    <h3>Real-World Example: Selected 200 J, Analyzer Reads 160 J</h3>
+    <p>The defibrillator charges normally.</p>
+    <p>Charge time passes.</p>
+    <p>The analyzer reports low delivered energy.</p>
+    <p>The result repeats at the same test load.</p>
+    <p>The external therapy cable and adapter are verified.</p>
+    <p>Waveform capture shows the discharge terminating earlier than expected.</p>
+    <p>The evidence now points toward a waveform-control or discharge-path issue rather than the charging process alone.</p>
+    <p>The analyzer did not identify the failed board, but it narrowed the failure substantially.</p>
+  </section>
+
+  <section class="content-box" id="real-world-example-energy-passes-charge-time-fails-on-battery">
+    <h3>Real-World Example: Energy Passes, Charge Time Fails on Battery</h3>
+    <p>The unit delivers the expected energy.</p>
+    <p>On external AC power, charge time is normal.</p>
+    <p>On battery, the same energy takes significantly longer to charge.</p>
+    <p>Battery testing reveals excessive voltage drop under charging load.</p>
+    <p>The high-voltage output path is functioning.</p>
+    <p>The problem follows the battery-powered charging condition.</p>
+  </section>
+
+  <section class="content-box" id="real-world-example-analyzer-shows-zero-joules">
+    <h3>Real-World Example: Analyzer Shows Zero Joules</h3>
+    <p>The defibrillator charges and indicates ready.</p>
+    <p>The discharge command is pressed.</p>
+    <p>The unit returns to its standby state.</p>
+    <p>Analyzer records no energy.</p>
+    <p>Further review shows the defibrillator rejected the therapy connection because the adapter was not seated correctly.</p>
+    <p>The unit had not delivered an external shock.</p>
+    <p>Replacing the high-voltage capacitor would have been pointless.</p>
+  </section>
+
+  <section class="content-box" id="real-world-example-one-analyzer-fails-every-defibrillator">
+    <h3>Real-World Example: One Analyzer Fails Every Defibrillator</h3>
+    <p>Several defibrillators that previously passed PM now read consistently low on the same analyzer.</p>
+    <p>A second calibrated analyzer measures acceptable output from those units under equivalent test conditions.</p>
+    <p>The original analyzer is found to have a measurement problem.</p>
+    <p>The common failure was the test instrument.</p>
+    <p>Not the entire defibrillator fleet.</p>
+  </section>
+
+  <section class="content-box" id="real-world-example-50-ohm-test-passes-higher-impedance-test-fails">
+    <h3>Real-World Example: 50-Ohm Test Passes, Higher Impedance Test Fails</h3>
+    <p>A biphasic defibrillator delivers acceptable energy into the standard 50-ohm load.</p>
+    <p>At a higher OEM-specified test impedance, energy falls outside tolerance.</p>
+    <p>The waveform also changes abnormally.</p>
+    <p>The pattern suggests a possible problem with impedance compensation or load-dependent waveform control.</p>
+    <p>A single 50-ohm test would not have exposed it.</p>
+  </section>
+
+  <section class="content-box" id="real-world-example-energy-accurate-synchronization-fails">
+    <h3>Real-World Example: Energy Accurate, Synchronization Fails</h3>
+    <p>The analyzer measures correct energy at every required setting.</p>
+    <p>Synchronized cardioversion testing shows a discharge delay outside specification.</p>
+    <p>The high-voltage delivery system may be healthy.</p>
+    <p>The timing/detection function is not.</p>
+    <p>The unit cannot be considered fully verified just because delivered joules passed.</p>
+  </section>
+
+  <section class="content-box" id="real-world-example-paddles-pass-therapy-cable-fails">
+    <h3>Real-World Example: Paddles Pass, Therapy Cable Fails</h3>
+    <p>The defibrillator passes its approved external-paddle energy test.</p>
+    <p>When tested through the approved therapy cable and adapter, energy is intermittent.</p>
+    <p>Inspection reveals a damaged therapy connector.</p>
+    <p>The failure follows the external delivery path rather than the energy-storage system.</p>
+    <p>That distinction can prevent unnecessary internal repair.</p>
+  </section>
+
+  <section class="content-box" id="common-mistakes">
+    <h3>Common Mistakes</h3>
+    <p><strong>Treating the selected joules as measured joules.</strong> The displayed setting is a command, not an independent measurement of delivered energy.</p>
+    <p><strong>Assuming successful charging proves successful delivery.</strong> The discharge path is a separate stage.</p>
+    <p><strong>Ignoring analyzer impedance.</strong> Load impedance can change the waveform and measured output.</p>
+    <p><strong>Judging energy from peak voltage alone.</strong> Joules depend on power throughout the complete pulse.</p>
+    <p><strong>Comparing results from different loads as though they should be identical.</strong> Modern biphasic waveforms may be impedance compensated.</p>
+    <p><strong>Replacing internal high-voltage components before checking the therapy cable and adapter.</strong> The external delivery path is part of the system.</p>
+    <p><strong>Passing the entire defibrillator based on one energy test.</strong> Charge time, synchronization, pacing, battery performance, and other required functions may fail independently.</p>
+    <p><strong>Assuming the analyzer itself cannot be wrong.</strong> The test instrument requires correct setup, verification, and calibration.</p>
+    <p><strong>Calibrating away a failed reading without investigating the cause.</strong> A passing number is not proof that the underlying fault was corrected.</p>
+  </section>
+
+  <section class="content-box" id="a-useful-defibrillator-energy-measurement-framework">
+    <h3>A Useful Defibrillator Energy-Measurement Framework</h3>
+    <p>Think of the defibrillator as one energy chain:</p>
+    <p><strong>Selected Energy</strong></p>
+    <p>↓</p>
+    <p><strong>Charging Controller</strong></p>
+    <p>↓</p>
+    <p><strong>High-Voltage Charging Circuit</strong></p>
+    <p>↓</p>
+    <p><strong>Energy-Storage Capacitor</strong></p>
+    <p>↓</p>
+    <p><strong>Discharge Switching Circuit</strong></p>
+    <p>↓</p>
+    <p><strong>Therapy Cable / Electrodes</strong></p>
+    <p>↓</p>
+    <p><strong>Analyzer Test Load</strong></p>
+    <p>The analyzer then performs a separate measurement chain:</p>
+    <p><strong>Voltage / Current Waveform</strong></p>
+    <p>↓</p>
+    <p><strong>Signal Conditioning</strong></p>
+    <p>↓</p>
+    <p><strong>Digital Sampling</strong></p>
+    <p>↓</p>
+    <p><strong>Instantaneous Power Calculation</strong></p>
+    <p>↓</p>
+    <p><strong>Energy Integration Over Time</strong></p>
+    <p>↓</p>
+    <p><strong>Measured Joules</strong></p>
+    <p>These two chains are connected, but they are not the same thing.</p>
+    <p>The defibrillator generates and delivers the pulse.</p>
+    <p>The analyzer measures the pulse received by the load.</p>
+  </section>
+
+  <section class="content-box" id="another-useful-troubleshooting-split">
+    <h3>Another Useful Troubleshooting Split</h3>
+    <p>When an energy test fails, ask:</p>
+    <p><strong>Was the capacitor charged successfully?</strong></p>
+    <p>If not, investigate the charging stage and power supply using approved diagnostics.</p>
+    <p>If the unit charged successfully, ask:</p>
+    <p><strong>Was a discharge actually delivered into the analyzer?</strong></p>
+    <p>If not, verify connection recognition, discharge command, and external delivery path.</p>
+    <p>If energy was delivered but the reading was wrong, ask:</p>
+    <p><strong>Was the analyzer configured correctly for the required load and waveform?</strong></p>
+    <p>Then:</p>
+    <p><strong>Does the result reproduce using a verified test setup?</strong></p>
+    <p>Finally:</p>
+    <p><strong>Does the failure change with selected energy or load impedance?</strong></p>
+    <p>That sequence separates:</p>
+    <ul>
+      <li>Charging</li>
+      <li>Discharge</li>
+      <li>Connection</li>
+      <li>Waveform control</li>
+      <li>Measurement</li>
+    </ul>
+    <p>much more effectively than assuming every failed joule reading means a bad capacitor.</p>
+  </section>
+
+  <section class="content-box" id="what-did-you-actually-prove">
+    <h3>What Did You Actually Prove?</h3>
+    <p>If a defibrillator displays:</p>
+    <p><strong>200 J READY,</strong></p>
+    <p>you proved:</p>
+    <p><strong>Its internal control system believes the charging process has reached the required ready condition.</strong></p>
+    <p>You did not prove:</p>
+    <ul>
+      <li>Delivered energy will be correct</li>
+      <li>Discharge circuit healthy</li>
+      <li>Therapy connection adequate</li>
+      <li>Waveform within specification</li>
+    </ul>
+    <p>If the unit discharges and the analyzer displays:</p>
+    <p><strong>198 J,</strong></p>
+    <p>you proved:</p>
+    <p><strong>The analyzer calculated approximately 198 joules delivered into its configured load during that captured pulse.</strong></p>
+    <p>You did not necessarily prove:</p>
+    <ul>
+      <li>The same energy would be delivered into every patient impedance</li>
+      <li>The waveform meets every additional specification</li>
+      <li>Synchronization and pacing function correctly</li>
+    </ul>
+    <p>If the defibrillator passes the required energy levels at the specified test load, you have strong evidence that:</p>
+    <p><strong>The defibrillation energy-delivery system is functioning correctly under those tested conditions.</strong></p>
+    <p>If it also passes the required charge-time, impedance, synchronization, pacing, battery, and safety checks:</p>
+    <p>You have much stronger evidence that the complete defibrillator is performing properly.</p>
+    <p>That is the difference between verifying one output and verifying the device.</p>
+  </section>
+
+  <section class="content-box" id="final-thoughts-for-biomeds">
+    <h3>Final Thoughts for Biomeds</h3>
+    <p>A defibrillator analyzer is one of the most useful examples of what proper test equipment actually does.</p>
+    <p>It does not simply ask the defibrillator:</p>
+    <blockquote><p>How many joules did you deliver?</p></blockquote>
+    <p>It measures the electrical event independently.</p>
+    <p>The defibrillator stores energy in a capacitor.</p>
+    <p>Its control system commands a discharge.</p>
+    <p>The waveform travels through the therapy circuit.</p>
+    <p>The analyzer presents a defined load.</p>
+    <p>Voltage appears across that load.</p>
+    <p>Current flows.</p>
+    <p>The analyzer captures the waveform, calculates power, and integrates that power over time.</p>
+    <p>The result is delivered energy.</p>
+    <p>That sounds straightforward once you understand it, but the distinction is important.</p>
+    <p>A defibrillator can charge correctly and discharge incorrectly.</p>
+    <p>It can deliver accurate energy but take too long to charge.</p>
+    <p>It can pass at one impedance and fail at another.</p>
+    <p>It can pass defibrillation and fail synchronization.</p>
+    <p>It can produce a normal-looking display while the external therapy connection is damaged.</p>
+    <p>And the analyzer itself can produce a misleading result if it is configured incorrectly or no longer measuring accurately.</p>
+    <p>That is why the best defibrillator PM is not simply:</p>
+    <p>Charge.</p>
+    <p>Shock.</p>
+    <p>Pass.</p>
+    <p>It is a controlled verification of the electrical energy-delivery system.</p>
+    <p>Know the selected energy.</p>
+    <p>Know the actual load.</p>
+    <p>Know the measured output.</p>
+    <p>Know the applicable tolerance.</p>
+    <p>Know whether the waveform and other required functions behaved as expected.</p>
+    <p>And when the defibrillator confidently displays:</p>
+    <p><strong>200 J,</strong></p>
+    <p>remember that the display is telling you what the machine was instructed to do.</p>
+    <p>The analyzer is there to answer the more important question:</p>
+    <p><strong>What did it actually deliver?</strong></p>
+    <p>And, as always:</p>
+    <p><strong>What did you actually prove?</strong></p>
+    <p>— Jake</p>
+  </section>
+
+  <section class="content-box" id="important-note">
+    <h3>Important Note</h3>
+    <p>Defibrillator energy-storage systems, monophasic and biphasic waveforms, impedance compensation, discharge control, accepted energy tolerances, charge-time limits, synchronization requirements, pacing specifications, analyzer load values, waveform measurement methods, and service procedures vary significantly by manufacturer and model. Defibrillators contain potentially lethal high-voltage energy-storage components and can deliver dangerous electrical pulses. Never use improvised test loads, expose personnel to therapy electrodes, bypass safety interlocks, or perform unauthorized internal high-voltage measurements. Follow current OEM service documentation, approved defibrillator-analyzer instructions, facility PM procedures, electrical-safety requirements, and authorized service scope when evaluating defibrillator performance.</p>
+  </section>
+
+  <section class="content-box">
+    <h3>Related Biomed Basics</h3>
+    <ul>
+      <li><a href="how-defibrillators-charge-and-deliver-energy.html">How Defibrillators Charge and Deliver Energy</a></li>
+      <li><a href="how-defibrillator-pacing-works.html">How Defibrillator Pacing Works</a></li>
+      <li><a href="electrical-safety-analyzer-basics.html">Electrical Safety Analyzer Basics</a></li>
+      <li><a href="how-to-compare-your-test-result-to-manufacturer-specification.html">How to Compare Your Test Result to Manufacturer Specification</a></li>
+      <li><a href="pass-fail-limits-and-why-the-test-point-matters.html">Pass/Fail Limits and Why the Test Point Matters</a></li>
+    </ul>
+    <div class="hero-buttons" style="margin-top:20px; margin-bottom:0;">
+      <a href="../biomed-basics.html" class="hero-button">Back to Biomed Basics</a>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>Contact: <a href="mailto:contact@jaketroubleshoots.com" style="color:#8fff00;">contact@jaketroubleshoots.com</a></p>
+  <p><a href="../privacy-policy.html">Privacy Policy</a> &nbsp;|&nbsp; <a href="../terms-of-use.html">Terms of Use</a></p>
+  <p>Guides intended for trained personnel only.</p><p>© 2026 Jake Troubleshoots</p>
+</footer>
+</body>
+</html>

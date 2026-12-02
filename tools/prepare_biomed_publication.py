@@ -189,6 +189,7 @@ RELATED = {
     "how-oxygen-concentrators-produce-oxygen": ["how-oxygen-sensors-work-in-ventilators-and-anesthesia-machines", "how-medical-equipment-measures-flow", "how-medical-device-cooling-systems-work", "medical-device-alarm-troubleshooting-fundamentals", "how-to-compare-your-test-result-to-manufacturer-specification"],
     "how-fetal-monitors-acquire-fhr-and-toco": ["how-doppler-ultrasound-measures-blood-flow", "how-medical-equipment-measures-pressure", "sensors-and-transducers-basics", "patient-simulators-what-they-actually-simulate", "medical-equipment-cables-and-connectors-inspection-and-isolation"],
     "how-centrifuges-control-speed-and-detect-imbalance": ["sensors-and-transducers-basics", "how-medical-scales-and-load-cells-work", "how-to-compare-your-test-result-to-manufacturer-specification", "how-to-read-and-use-medical-device-event-logs", "the-troubleshooting-process-observe-isolate-test-verify"],
+    "how-defibrillator-analyzers-measure-delivered-energy": ["how-defibrillators-charge-and-deliver-energy", "how-defibrillator-pacing-works", "electrical-safety-analyzer-basics", "how-to-compare-your-test-result-to-manufacturer-specification", "pass-fail-limits-and-why-the-test-point-matters"],
 }
 
 ARTICLE_CONFIG = {
@@ -1170,6 +1171,13 @@ ARTICLE_CONFIG = {
         "category": "How Medical Equipment Works",
         "badge": "Laboratory Equipment",
         "cardNote": "Rotor speed feedback, RPM and RCF, imbalance detection, braking, bearings, lid interlocks, and independent verification",
+    },
+    "how-defibrillator-analyzers-measure-delivered-energy": {
+        "description": "A practical explanation of how defibrillator analyzers use a defined load to capture a shock waveform, calculate delivered energy, and separate defibrillator failures from setup or analyzer problems.",
+        "category": "How Medical Equipment Works",
+        "badge": "Test Equipment",
+        "cardNote": "Test loads, voltage and current waveforms, delivered joules, impedance, charge time, synchronization, pacing, and setup verification",
+        "plannedTitles": ["Defibrillator Analyzer Basics"],
     },
 }
 
