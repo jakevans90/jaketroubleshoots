@@ -97,13 +97,28 @@
     return { place, url: searchLinks(role, place).google };
   }
 
-  function trackOpeningClick(gtag, hostname, posting) {
+  function trackOpeningClick(gtag, hostname, posting, placement = 'hiring-pulse') {
     if (typeof gtag !== 'function' || !['jaketroubleshoots.com', 'www.jaketroubleshoots.com'].includes(hostname)) return;
     gtag('event', 'htm_job_click', {
+      htm_listing_id: posting.id,
+      htm_placement: placement,
       htm_employer: posting.employer,
       htm_employer_type: posting.employerType,
       htm_role: posting.roleCategoryId,
       ...(posting.state ? { htm_state: posting.state } : {}),
+    });
+  }
+
+  function bindDegreeExampleClicks(root, onClick) {
+    if (!root) return;
+    root.querySelectorAll('a[data-listing-id]').forEach(link => {
+      link.addEventListener('click', () => onClick({
+        id: link.dataset.listingId,
+        employer: link.dataset.employer,
+        employerType: 'health-system',
+        roleCategoryId: 'bmet',
+        state: link.dataset.state,
+      }));
     });
   }
 
@@ -115,8 +130,11 @@
     return counts;
   }
 
-  if (typeof module !== 'undefined' && module.exports) module.exports = { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames, stateSearch, trackOpeningClick };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames, stateSearch, trackOpeningClick, bindDegreeExampleClicks };
   if (typeof document === 'undefined') return;
+
+  bindDegreeExampleClicks(document.getElementById('biomed-without-college'), posting =>
+    trackOpeningClick(window.gtag, window.location.hostname, posting, 'degree-flexible'));
 
   const role = document.getElementById('jobs-role');
   const location = document.getElementById('jobs-location');
