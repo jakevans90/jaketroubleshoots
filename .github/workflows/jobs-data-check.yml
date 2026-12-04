@@ -1,0 +1,46 @@
+name: Jobs data check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/jobs-data-check.yml"
+      - "biomed-jobs.html"
+      - "index.html"
+      - "jobs.js"
+      - "data/htm-hiring-pulse-public.json"
+      - "data/htm-hiring-pulse/**"
+      - "tools/*hiring_pulse*.py"
+      - "tests/*hiring_pulse*.py"
+      - "tests/test_jobs_ui.js"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-jobs-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check generated Jobs files
+        run: |
+          python tools/build_hiring_pulse_public.py --check
+          python tools/build_hiring_pulse_history.py --check
+      - name: Confirm the Jobs page can read the snapshot
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const { validatePulseSnapshot } = require('./jobs.js');
+          const snapshot = require('./data/htm-hiring-pulse-public.json');
+          assert.ok(validatePulseSnapshot(snapshot), 'Jobs page rejected the public snapshot');
+          JS
+          node --test tests/test_jobs_ui.js

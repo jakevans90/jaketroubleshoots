@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames, stateSearch, trackOpeningClick } = require('../jobs.js');
+const { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames, stateSearch, trackOpeningClick, bindDegreeExampleClicks } = require('../jobs.js');
 
 test('searches encode user text as query parameters, not URL structure', () => {
   const links = searchLinks('imaging service engineer', 'A&B #1 / PA');
@@ -129,10 +129,42 @@ test('posting clicks send only listing metadata through existing production anal
   assert.deepEqual(calls, []);
   trackOpeningClick(send, 'jaketroubleshoots.com', posting);
   assert.deepEqual(calls[0], ['event', 'htm_job_click', {
+    htm_listing_id: posting.id, htm_placement: 'hiring-pulse',
     htm_employer: 'Example Health', htm_employer_type: 'health-system', htm_role: 'bmet', htm_state: 'PA',
   }]);
   trackOpeningClick(send, 'www.jaketroubleshoots.com', { ...posting, state: null });
   assert.equal(Object.hasOwn(calls[1][2], 'htm_state'), false);
+});
+
+test('degree-flexible clicks use the same event with distinct posting IDs and placement', () => {
+  const jobs = readFileSync(join(__dirname, '../biomed-jobs.html'), 'utf8');
+  const snapshot = JSON.parse(readFileSync(join(__dirname, '../data/htm-hiring-pulse-public.json'), 'utf8'));
+  const section = jobs.split('<section id="biomed-without-college"')[1].split('</section>')[0];
+  const links = [...section.matchAll(/data-listing-id="([^"]+)" data-employer="([^"]+)" data-state="([^"]+)" href="([^"]+)"/g)]
+    .map(([, listingId, employer, state, url]) => ({
+      dataset: { listingId, employer, state },
+      url,
+      addEventListener(name, click) { assert.equal(name, 'click'); this.click = click; },
+    }));
+  assert.equal(links.length, 3);
+  assert.equal(new Set(links.map(link => link.dataset.listingId)).size, links.length);
+  const calls = [];
+  const send = (...args) => calls.push(args);
+  bindDegreeExampleClicks({
+    querySelectorAll(selector) { assert.equal(selector, 'a[data-listing-id]'); return links; },
+  }, posting => trackOpeningClick(send, 'jaketroubleshoots.com', posting, 'degree-flexible'));
+  assert.equal(calls.length, 0);
+  for (const link of links) link.click();
+  assert.equal(calls.length, 3);
+  links.forEach((link, i) => {
+    const event = calls[i];
+    assert.deepEqual(event, ['event', 'htm_job_click', {
+      htm_listing_id: link.dataset.listingId, htm_placement: 'degree-flexible',
+      htm_employer: link.dataset.employer, htm_employer_type: 'health-system', htm_role: 'bmet', htm_state: 'MD',
+    }]);
+    const feedPosting = snapshot.postings.find(posting => posting.url.replace(/\/$/, '') === link.url.replace(/\/$/, ''));
+    if (feedPosting) assert.equal(event[2].htm_listing_id, feedPosting.id);
+  });
 });
 
 test('the no-degree pilot is reachable and dates its employer examples', () => {

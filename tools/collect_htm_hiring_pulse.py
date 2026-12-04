@@ -240,6 +240,12 @@ def retry_delay(exc: Exception, attempt: int) -> float:
     return min(8.0, float(2 ** attempt))
 
 
+def reject_browser_challenge(headers: Any, url: str) -> None:
+    # Do not retry a browser challenge or treat its HTML as crawler rules or job data.
+    if headers and headers.get("cf-mitigated", "").strip().lower() == "challenge":
+        raise CollectionError(f"Browser challenge blocked automated access to {url}; not retried")
+
+
 def request_bytes(url: str, timeout: int, body: dict[str, Any] | None = None, attempts: int = 3) -> bytes:
     data = None if body is None else json.dumps(body).encode("utf-8")
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/html;q=0.9"}
@@ -249,11 +255,14 @@ def request_bytes(url: str, timeout: int, body: dict[str, Any] | None = None, at
     for attempt in range(attempts):
         try:
             with urlopen(Request(url, data=data, headers=headers), timeout=timeout) as response:
+                reject_browser_challenge(getattr(response, "headers", None), url)
                 status = getattr(response, "status", 200)
                 if status != 200:
                     raise CollectionError(f"Unexpected HTTP {status} from {url}")
                 return response.read()
         except (HTTPError, URLError, TimeoutError, OSError) as exc:
+            if isinstance(exc, HTTPError):
+                reject_browser_challenge(exc.headers, url)
             last_error = exc
             if attempt + 1 < attempts:
                 time.sleep(retry_delay(exc, attempt))
