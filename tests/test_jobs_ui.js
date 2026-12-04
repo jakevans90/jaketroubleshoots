@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames } = require('../jobs.js');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { searchLinks, sourceMatches, observedWithinDays, postingMatches, validatePulseSnapshot, displayDate, freshnessText, sortPostingsByObservation, stateCountMap, stateNames, stateSearch, trackOpeningClick } = require('../jobs.js');
 
 test('searches encode user text as query parameters, not URL structure', () => {
   const links = searchLinks('imaging service engineer', 'A&B #1 / PA');
@@ -100,4 +102,46 @@ test('state browser counts postings and lists every state alphabetically', () =>
   assert.equal(stateNames.get('PA'), 'Pennsylvania');
   const names = [...stateNames.values()];
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
+});
+
+test('a state fallback searches beyond the observed sample without losing the role', () => {
+  const result = stateSearch('WV', 'BMET / Biomedical Equipment Technician');
+  assert.equal(result.place, 'West Virginia');
+  assert.equal(new URL(result.url).searchParams.get('q'), 'Biomedical Equipment Technician jobs West Virginia');
+  assert.equal(new URL(stateSearch('WY', 'All roles').url).searchParams.get('q'), 'biomedical equipment technician jobs Wyoming');
+  assert.equal(stateSearch('', 'Imaging Service'), null);
+});
+
+test('homepage and jobs hero link directly to the existing postings heading', () => {
+  const home = readFileSync(join(__dirname, '../index.html'), 'utf8');
+  const jobs = readFileSync(join(__dirname, '../biomed-jobs.html'), 'utf8');
+  assert.match(home, /href="biomed-jobs.html#pulse-openings-heading"[^>]*>Browse Current Openings/);
+  assert.match(jobs, /href="#pulse-openings-heading"[^>]*>Explore Live Openings/);
+  assert.match(jobs, /<h3 id="pulse-openings-heading">/);
+  assert.match(jobs, /href="#hiring-pulse">Hiring Pulse/);
+});
+
+test('posting clicks send only listing metadata through existing production analytics', () => {
+  const calls = [];
+  const send = (...args) => calls.push(args);
+  trackOpeningClick(undefined, 'jaketroubleshoots.com', posting);
+  trackOpeningClick(send, 'localhost', posting);
+  assert.deepEqual(calls, []);
+  trackOpeningClick(send, 'jaketroubleshoots.com', posting);
+  assert.deepEqual(calls[0], ['event', 'htm_job_click', {
+    htm_employer: 'Example Health', htm_employer_type: 'health-system', htm_role: 'bmet', htm_state: 'PA',
+  }]);
+  trackOpeningClick(send, 'www.jaketroubleshoots.com', { ...posting, state: null });
+  assert.equal(Object.hasOwn(calls[1][2], 'htm_state'), false);
+});
+
+test('the no-degree pilot is reachable and dates its employer examples', () => {
+  const jobs = readFileSync(join(__dirname, '../biomed-jobs.html'), 'utf8');
+  assert.match(jobs, /href="#biomed-without-college"/);
+  const section = jobs.match(/<section id="biomed-without-college"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  assert.equal((section.match(/<li>/g) || []).length, 3);
+  assert.equal((section.match(/href="https:\/\//g) || []).length, 3);
+  assert.match(section, /<time datetime="2026-12-02">/);
+  assert.match(section, /href="#find-jobs"/);
 });

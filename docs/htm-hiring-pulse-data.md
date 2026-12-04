@@ -348,3 +348,9 @@ Input may be an array or an object with a `postings` array:
 Use the same stable source name for every check of a source. Only pass
 `--complete` when the input is known to represent the source's complete current
 result set.
+
+## Job link measurement
+
+The jobs page reuses the site’s Google tag to send `htm_job_click` when a visitor opens an employer posting from a Hiring Pulse card on the production domain. This counts clicks, not applications. Employer-directory and search-fallback links are not part of this event. It includes public listing metadata only: `htm_employer`, `htm_employer_type`, `htm_role`, and `htm_state` when known. It does not send search text or the job URL as custom parameters.
+
+After deploying, check for `htm_job_click` in GA4 Realtime using a job-card click. To break down the event by role, state, or employer in reports, register the corresponding parameters as event-scoped custom dimensions in GA4.
