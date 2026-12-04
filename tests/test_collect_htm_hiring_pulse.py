@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from urllib.error import HTTPError
+from unittest.mock import MagicMock, patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,6 +58,39 @@ class CollectorTests(unittest.TestCase):
         finally:
             error.close()
             long_error.close()
+
+    def test_browser_challenge_stops_robots_check_without_retry(self):
+        src = source("workday")
+        url = src["adapterConfig"]["robotsUrl"]
+        for status in (200, 403, 429):
+            with self.subTest(status=status):
+                headers = {"cf-mitigated": "challenge"}
+                response = MagicMock()
+                response.__enter__.return_value = response
+                response.status = status
+                response.headers = headers
+                outcomes = {} if status == 200 else {
+                    "side_effect": HTTPError(url, status, "Blocked", headers, None)
+                }
+                with patch.object(MODULE, "urlopen", return_value=response, **outcomes) as fetch, patch.object(MODULE.time, "sleep") as sleep:
+                    with self.assertRaisesRegex(MODULE.CollectionError, "Browser challenge.*not retried"):
+                        MODULE.ensure_robots_allowed(src, timeout=1)
+                fetch.assert_called_once()
+                sleep.assert_not_called()
+                response.read.assert_not_called()
+
+    def test_ordinary_rate_limit_still_retries(self):
+        url = "https://example.test/robots.txt"
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.status = 200
+        response.headers = {}
+        response.read.return_value = b"User-agent: *"
+        rate_limit = HTTPError(url, 429, "Too Many Requests", {"Retry-After": "2"}, None)
+        with patch.object(MODULE, "urlopen", side_effect=[rate_limit, response]) as fetch, patch.object(MODULE.time, "sleep") as sleep:
+            self.assertEqual(b"User-agent: *", MODULE.request_bytes(url, timeout=1))
+        self.assertEqual(2, fetch.call_count)
+        sleep.assert_called_once_with(2)
 
     def test_live_source_configuration_is_valid(self):
         config = json.loads((ROOT / MODULE.CONFIG_PATH).read_text(encoding="utf-8"))
