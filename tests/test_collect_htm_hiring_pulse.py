@@ -95,7 +95,7 @@ class CollectorTests(unittest.TestCase):
     def test_live_source_configuration_is_valid(self):
         config = json.loads((ROOT / MODULE.CONFIG_PATH).read_text(encoding="utf-8"))
         self.assertEqual([], MODULE.validate_config(config))
-        self.assertEqual(41, len(config["sources"]))
+        self.assertEqual(43, len(config["sources"]))
         expected_expansion = {
             "bd-careers", "abbott-careers", "danaher-careers", "iqvia-medtech-careers",
             "allina-health-careers", "houston-methodist-careers", "uams-health-careers",
@@ -109,6 +109,7 @@ class CollectorTests(unittest.TestCase):
             "yale-new-haven-health-careers", "mount-sinai-health-system-careers",
             "university-of-maryland-medical-system-careers", "baylor-scott-white-health-careers",
             "duke-health-careers", "siemens-healthineers-careers",
+            "stryker-careers", "baxter-careers",
         }
         self.assertTrue(expected_expansion.issubset({item["id"] for item in config["sources"]}))
 
