@@ -1,9 +1,24 @@
 let questions = [];
 let currentIndex = 0;
 let locked = false;
+const questionDiv = document.getElementById("question");
+const optionsDiv = document.getElementById("options");
+const feedback = document.getElementById("feedback");
+const explanation = document.getElementById("quiz-explanation");
+const nextButton = document.getElementById("quiz-next");
+
+nextButton.addEventListener("click", () => {
+  if (!locked) return;
+  currentIndex = (currentIndex + 1) % questions.length;
+  showQuestion();
+  questionDiv.focus();
+});
 
 fetch('data/bmet-questions.json')
-  .then(response => response.json())
+  .then(response => {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  })
   .then(data => {
     questions = shuffleArray(data);
     questions.forEach(q => {
@@ -13,14 +28,16 @@ fetch('data/bmet-questions.json')
     });
     showQuestion();
   })
-  .catch(err => console.error("Failed to load questions:", err));
+  .catch(err => {
+    feedback.textContent = "Quiz questions couldn’t be loaded. Try refreshing the page.";
+    console.error("Failed to load questions:", err);
+  });
 
 function showQuestion() {
   locked = false;
   if (!questions.length) return;
   const q = questions[currentIndex];
 
-  const questionDiv = document.getElementById("question");
   questionDiv.innerText = q.q;
   questionDiv.style.color = "#111";
 
@@ -36,11 +53,11 @@ function showQuestion() {
     questionDiv.appendChild(certLabel);
   }
 
-  const optionsDiv = document.getElementById("options");
   optionsDiv.innerHTML = "";
 
   q.options.forEach((opt, idx) => {
     const btn = document.createElement("button");
+    btn.type = "button";
     btn.innerText = opt;
     btn.style.display = "block";
     btn.style.width = "100%";
@@ -68,9 +85,11 @@ function showQuestion() {
     optionsDiv.appendChild(btn);
   });
 
-  const feedback = document.getElementById("feedback");
-  feedback.innerText = "";
+  feedback.textContent = "";
   feedback.className = "";
+  explanation.textContent = "";
+  explanation.hidden = true;
+  nextButton.hidden = true;
 }
 
 function checkAnswer(selected) {
@@ -78,25 +97,23 @@ function checkAnswer(selected) {
   locked = true;
 
   const q = questions[currentIndex];
-  const feedback = document.getElementById("feedback");
 
-  document.querySelectorAll("#options button").forEach(btn => {
+  optionsDiv.querySelectorAll("button").forEach(btn => {
+    btn.setAttribute("aria-disabled", "true");
+    btn.tabIndex = -1;
     btn.style.cursor = "default";
     btn.style.opacity = "0.6";
   });
 
-  if (selected === q.answer) {
-    feedback.innerText = "Correct!";
-    feedback.className = "correct";
-  } else {
-    feedback.innerText = `Wrong! Answer: ${q.options[q.answer]}`;
-    feedback.className = "wrong";
-  }
+  const correct = selected === q.answer;
+  feedback.textContent = correct ? "Correct!" : `Not quite. Correct answer: ${q.options[q.answer]}`;
+  feedback.className = correct ? "correct" : "wrong";
 
-  setTimeout(() => {
-    currentIndex = (currentIndex + 1) % questions.length;
-    showQuestion();
-  }, 3000);
+  const rationale = q.explanationReviewed === true && typeof q.explanation === "string"
+    ? q.explanation.trim() : "";
+  explanation.textContent = rationale;
+  explanation.hidden = !rationale;
+  nextButton.hidden = false;
 }
 
 function shuffleArray(array) {
