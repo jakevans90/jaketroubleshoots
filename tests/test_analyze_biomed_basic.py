@@ -351,6 +351,25 @@ class BiomedBasicAnalyzerTests(unittest.TestCase):
         self.assertIn('id="biomed-article-groups"', landing)
         self.assertNotIn('class="guide-card basics-card" data-biomed-group=', landing.split("<script>", 1)[0])
 
+    def test_biomed_category_anchors_and_fallbacks_are_present_without_javascript(self):
+        landing = (ROOT / "biomed-basics.html").read_text(encoding="utf-8")
+        catalog = {article["url"]: article["group"] for article in self.biomed_catalog()}
+        sections = re.findall(
+            r'<section class="biomed-article-group" id="([a-z-]+)-articles"[^>]*>'
+            r'[^<]*(.*?)</section>', landing, re.S,
+        )
+        self.assertEqual({group for group, _ in sections}, set(catalog.values()))
+        self.assertEqual(len(sections), len(set(catalog.values())))
+        for group, section in sections:
+            for url in re.findall(r'href="([^"]+)"', section):
+                self.assertEqual(catalog[url], group)
+                self.assertTrue((ROOT / url).is_file())
+            self.assertIn('href="biomed-basics/', section)
+        for filename in ("index.html", "biomed-education-certifications.html"):
+            links = (ROOT / filename).read_text(encoding="utf-8")
+            for group in re.findall(r'biomed-basics.html#([a-z-]+)-articles', links):
+                self.assertIn(group, dict(sections))
+
     def test_planned_topic_removal_works_across_cards_and_updates_count(self):
         landing = '''<section class="content-box planned-topics-section">
           <div class="planned-topic-count" aria-label="2 planned articles"><strong>2</strong></div>

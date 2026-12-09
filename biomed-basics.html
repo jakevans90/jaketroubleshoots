@@ -109,11 +109,56 @@
 
   <div class="biomed-library-tools library-search-panel" aria-label="Biomed Basics article tools">
     <label for="biomed-search">Find a Biomed Basics article</label>
-    <input id="biomed-search" type="search" placeholder="Search topics, skills, or concepts" autocomplete="off">
-    <p id="biomed-article-count" class="biomed-article-count library-search-status" aria-live="polite">Loading articles…</p>
+    <input id="biomed-search" type="search" placeholder="Search topics, skills, or concepts" autocomplete="off" disabled>
+    <p id="biomed-article-count" class="biomed-article-count library-search-status" aria-live="polite">The full interactive list needs JavaScript. <a href="content-directory.html#biomed-basics">Browse all articles in the static directory</a>.</p>
   </div>
 
-  <div id="biomed-article-groups" class="biomed-article-groups" aria-live="polite"></div></section>
+  <div id="biomed-article-groups" class="biomed-article-groups">
+    <section class="biomed-article-group" id="start-here-articles" data-biomed-group-section="start-here">
+      <div class="article-category-heading">
+        <div><span>01</span><h3>Start Here</h3></div>
+        <p>Foundational concepts for understanding the field, testing, and service work.</p>
+      </div>
+      <div class="guides-grid"><p>Start with <a href="biomed-basics/ac-vs-dc-power-basics.html">AC vs DC Power Basics</a>.</p></div>
+    </section>
+    <section class="biomed-article-group" id="how-it-works-articles" data-biomed-group-section="how-it-works">
+      <div class="article-category-heading">
+        <div><span>02</span><h3>How It Works</h3></div>
+        <p>Plain-English system paths that connect components, signals, software, and clinical measurements.</p>
+      </div>
+      <div class="guides-grid"><p>Start with <a href="biomed-basics/how-a-ventilator-measures-tidal-volume.html">How a Ventilator Measures Tidal Volume</a>.</p></div>
+    </section>
+    <section class="biomed-article-group" id="everyday-skills-articles" data-biomed-group-section="everyday-skills">
+      <div class="article-category-heading">
+        <div><span>03</span><h3>Everyday Biomed Skills</h3></div>
+        <p>Documentation, batteries, and the practical skills used across the shop.</p>
+      </div>
+      <div class="guides-grid"><p>Start with <a href="biomed-basics/biomed-work-order-notes-ccr-method.html">Better Biomed Work Order Notes Using CCR</a>.</p></div>
+    </section>
+    <section class="biomed-article-group" id="connected-systems-articles" data-biomed-group-section="connected-systems">
+      <div class="article-category-heading">
+        <div><span>04</span><h3>Connected Systems</h3></div>
+        <p>Networking, EMRs, imaging, messaging, and clinical-system integration.</p>
+      </div>
+      <div class="guides-grid"><p>Start with <a href="biomed-basics/basic-networking-for-medical-equipment.html">Basic Networking for Medical Equipment</a>.</p></div>
+    </section>
+    <section class="biomed-article-group" id="career-communication-articles" data-biomed-group-section="career-communication">
+      <div class="article-category-heading">
+        <div><span>05</span><h3>Career &amp; Communication</h3></div>
+        <p>Explaining the work clearly to employers, clinical staff, and other teams.</p>
+      </div>
+      <div class="guides-grid"><p>Start with <a href="biomed-basics/biomed-resume-basics.html">Biomed Resume Basics</a>.</p></div>
+    </section>
+    <section class="biomed-article-group" id="troubleshooting-safety-articles" data-biomed-group-section="troubleshooting-safety">
+      <div class="article-category-heading">
+        <div><span>06</span><h3>Troubleshooting &amp; Safety</h3></div>
+        <p>Making sound service decisions, gathering evidence, and managing risk.</p>
+      </div>
+      <div class="guides-grid"><p>Start with <a href="biomed-basics/how-experienced-biomeds-think-through-a-new-problem.html">How Experienced Biomeds Think Through a New Problem</a>.</p></div>
+    </section>
+    <div id="biomed-empty" class="content-box biomed-empty-state" hidden><p>No Biomed Basics articles match that search.</p></div>
+  </div>
+</section>
   
 
 
@@ -348,14 +393,10 @@
 </footer>
 
 <script>
-const biomedGroups = [
-  { id: 'start-here', number: '01', title: 'Start Here', description: 'Foundational concepts for understanding the field, testing, and service work.' },
-  { id: 'how-it-works', number: '02', title: 'How It Works', description: 'Plain-English system paths that connect components, signals, software, and clinical measurements.' },
-  { id: 'everyday-skills', number: '03', title: 'Everyday Biomed Skills', description: 'Documentation, batteries, and the practical skills used across the shop.' },
-  { id: 'connected-systems', number: '04', title: 'Connected Systems', description: 'Networking, EMRs, imaging, messaging, and clinical-system integration.' },
-  { id: 'career-communication', number: '05', title: 'Career & Communication', description: 'Explaining the work clearly—to employers, clinical staff, and other teams.' },
-  { id: 'troubleshooting-safety', number: '06', title: 'Troubleshooting & Safety', description: 'Making sound service decisions, gathering evidence, and managing risk.' }
-];
+const biomedGroups = document.querySelectorAll('[data-biomed-group-section]');
+const biomedSearch = document.getElementById('biomed-search');
+const biomedCount = document.getElementById('biomed-article-count');
+const biomedEmpty = document.getElementById('biomed-empty');
 
 let allBiomedArticles = [];
 
@@ -379,35 +420,42 @@ function createBiomedCard(article) {
 }
 
 function renderBiomedArticles() {
-  const container = document.getElementById('biomed-article-groups');
-  const count = document.getElementById('biomed-article-count');
-  const query = (document.getElementById('biomed-search')?.value || '').trim().toLowerCase();
+  const query = biomedSearch.value.trim().toLowerCase();
   const filtered = allBiomedArticles.filter(article =>
     [article.title, article.description, article.category, article.badge, article.cardNote, article.lastRevision]
       .join(' ').toLowerCase().includes(query)
   );
 
-  container.innerHTML = biomedGroups.map(group => {
+  let shown = 0;
+  biomedGroups.forEach(section => {
     const articles = filtered
-      .filter(article => article.group === group.id)
+      .filter(article => article.group === section.dataset.biomedGroupSection)
       .sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true }));
-    if (!articles.length) return '';
-    return `
-      <section class="biomed-article-group" id="${group.id}-articles" data-biomed-group-section="${group.id}">
-        <div class="article-category-heading">
-          <div><span>${group.number}</span><h3>${escapeBiomedText(group.title)}</h3><b>${articles.length}</b></div>
-          <p>${escapeBiomedText(group.description)}</p>
-        </div>
-        <div class="guides-grid">${articles.map(createBiomedCard).join('')}</div>
-      </section>`;
-  }).join('');
+    const heading = section.querySelector('.article-category-heading > div');
+    let badge = heading.querySelector('b');
+    if (!badge) {
+      badge = document.createElement('b');
+      heading.appendChild(badge);
+    }
+    badge.textContent = articles.length;
+    section.querySelector('.guides-grid').innerHTML = articles.map(createBiomedCard).join('');
+    section.hidden = !articles.length;
+    shown += articles.length;
+  });
 
-  if (!filtered.length) {
-    container.innerHTML = '<div class="content-box biomed-empty-state"><p>No Biomed Basics articles match that search.</p></div>';
+  biomedEmpty.hidden = shown !== 0;
+  biomedCount.textContent = query
+    ? `${shown} of ${allBiomedArticles.length} articles shown`
+    : `${shown} published articles`;
+}
+
+function restoreBiomedCategoryLink(hash) {
+  const section = document.getElementById(hash.slice(1));
+  if (section?.matches('[data-biomed-group-section]') && section.hidden && biomedSearch.value) {
+    biomedSearch.value = '';
+    renderBiomedArticles();
   }
-  count.textContent = query
-    ? `${filtered.length} of ${allBiomedArticles.length} articles shown`
-    : `${allBiomedArticles.length} published articles`;
+  return section;
 }
 
 fetch('data/biomed-basics.json')
@@ -416,20 +464,26 @@ fetch('data/biomed-basics.json')
     return response.json();
   })
   .then(articles => {
-    allBiomedArticles = Array.isArray(articles) ? articles : [];
-    document.getElementById('biomed-search')?.addEventListener('input', renderBiomedArticles);
+    if (!Array.isArray(articles) || !articles.length) throw new Error('Empty Biomed Basics catalog');
+    allBiomedArticles = articles;
     renderBiomedArticles();
-    const requestedSection = window.location.hash
-      ? document.getElementById(window.location.hash.slice(1))
-      : null;
-    if (requestedSection) {
-      requestAnimationFrame(() => requestedSection.scrollIntoView({ block: 'start' }));
-    }
+    biomedSearch.disabled = false;
+    biomedSearch.addEventListener('input', renderBiomedArticles);
+    document.querySelectorAll('a[href="#how-it-works-articles"]').forEach(link => {
+      link.addEventListener('click', () => restoreBiomedCategoryLink(link.hash));
+    });
+    const scrollToCategory = () => {
+      const section = restoreBiomedCategoryLink(window.location.hash);
+      if (section?.matches('[data-biomed-group-section]')) {
+        requestAnimationFrame(() => section.scrollIntoView({ block: 'start' }));
+      }
+    };
+    window.addEventListener('hashchange', scrollToCategory);
+    scrollToCategory();
   })
   .catch(error => {
     console.error('Biomed Basics load error:', error);
-    document.getElementById('biomed-article-groups').innerHTML = '<div class="content-box biomed-empty-state"><p>Biomed Basics articles could not be loaded.</p></div>';
-    document.getElementById('biomed-article-count').textContent = '';
+    biomedCount.firstChild.textContent = 'The interactive list could not load. ';
   });
 </script>
 
