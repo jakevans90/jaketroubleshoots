@@ -19,7 +19,6 @@
   </script>
 
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8569368568902704" crossorigin="anonymous"></script>
-  <link rel="canonical" href="https://jaketroubleshoots.com/hub-manufacturer.html" />
   <script src="social-links.js" defer></script>
 </head>
 
@@ -98,6 +97,7 @@
 </footer>
 
 <script src="guides.js?v=20260919"></script>
+<script src="hub-canonical.js"></script>
 
 <script>
 (async function () {
@@ -112,11 +112,11 @@
   const pmGridEl = document.getElementById('pm-grid');
   const assetSectionEl = document.getElementById('asset-section');
 
-  const params = new URLSearchParams(window.location.search);
-  const slug = params.get('slug');
+  const slug = HubCanonical.readSlug(window.location.search);
 
   if (!slug) {
-    loadingEl.textContent = 'No manufacturer specified.';
+    HubCanonical.reject(document);
+    loadingEl.textContent = 'No valid manufacturer specified.';
     return;
   }
 
@@ -374,6 +374,10 @@
     ]);
 
     const hub = hubData.find(h => h.slug === slug);
+    if (!HubCanonical.apply(document, 'manufacturer', slug, hubData)) {
+      loadingEl.textContent = 'Manufacturer not found.';
+      return;
+    }
 
     const guides = allGuides.filter(guide => {
       if (hub) return guide.manufacturer === hub.name;

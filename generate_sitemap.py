@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
+import re
 from xml.sax.saxutils import escape
 
 BASE_URL = "https://jaketroubleshoots.com"
@@ -12,7 +14,11 @@ CONTENT_DIRECTORIES = ("guides", "preventive-maintenance", "biomed-basics", "dir
 CANONICAL_OVERRIDES = {
     "ge-mac-vu360-leads-noisy-ecg.html": f"{BASE_URL}/guides/ge-mac-vu360-leads-noisy.html",
 }
-SITEMAP_EXCLUDED_PATHS = frozenset({"ge-mac-vu360-leads-noisy-ecg.html"})
+HUB_TYPES = ("asset", "manufacturer", "model")
+SITEMAP_EXCLUDED_PATHS = frozenset({
+    "ge-mac-vu360-leads-noisy-ecg.html",
+    *(f"hub-{kind}.html" for kind in HUB_TYPES),
+})
 
 
 def _filesystem_path(path: Path) -> Path:
@@ -52,6 +58,38 @@ def production_html_files(root: Path = ROOT) -> list[Path]:
     return sorted(pages)
 
 
+def hub_urls(root: Path = ROOT) -> list[str]:
+    """Use only published, exact catalog URLs for query-driven hub pages."""
+    urls = []
+    for kind in HUB_TYPES:
+        catalog = root / "data" / f"hub-{kind}.json"
+        template = root / f"hub-{kind}.html"
+        if not catalog.is_file():
+            if template.is_file():
+                raise ValueError(f"Hub inventory missing for {template}")
+            continue
+        if not template.is_file():
+            raise ValueError(f"Hub template missing for {catalog}")
+        records = json.loads(catalog.read_text(encoding="utf-8"))
+        if not isinstance(records, list):
+            raise ValueError(f"Invalid hub inventory: {catalog}")
+        seen = set()
+        for record in records:
+            if not isinstance(record, dict):
+                raise ValueError(f"Invalid {kind} hub record: {record!r}")
+            if not record.get("flags", {}).get("exists"):
+                continue
+            slug = record.get("slug")
+            if not isinstance(slug, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+                raise ValueError(f"Invalid {kind} hub slug: {slug!r}")
+            expected = f"hub-{kind}.html?slug={slug}"
+            if slug in seen or record.get("url") != expected:
+                raise ValueError(f"Duplicate or incorrect {kind} hub URL: {expected}")
+            seen.add(slug)
+            urls.append(f"{BASE_URL}/{expected}")
+    return urls
+
+
 def sitemap_urls(root: Path = ROOT) -> list[str]:
     urls = []
     for path in production_html_files(root):
@@ -59,6 +97,7 @@ def sitemap_urls(root: Path = ROOT) -> list[str]:
         if relative in SITEMAP_EXCLUDED_PATHS:
             continue
         urls.append(CANONICAL_OVERRIDES.get(relative, f"{BASE_URL}/" if relative == "index.html" else f"{BASE_URL}/{relative}"))
+    urls.extend(hub_urls(root))
     return sorted(urls, key=lambda url: (url != f"{BASE_URL}/", url))
 
 

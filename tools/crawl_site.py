@@ -16,7 +16,7 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from generate_sitemap import BASE_URL, CANONICAL_OVERRIDES, production_html_files, sitemap_urls
+from generate_sitemap import BASE_URL, CANONICAL_OVERRIDES, HUB_TYPES, production_html_files, sitemap_urls
 
 
 class Page(HTMLParser):
@@ -91,7 +91,10 @@ def crawl(root: Path) -> dict:
         expected = CANONICAL_OVERRIDES.get(
             relative, BASE_URL + "/" + ("" if relative == "index.html" else relative)
         )
-        if page.canonical != [expected]:
+        # Query-driven hubs cannot declare a resource-specific canonical in
+        # their shared initial HTML; hub-canonical.js adds it after validation.
+        dynamic_hub = relative in {f"hub-{kind}.html" for kind in HUB_TYPES}
+        if page.canonical != ([] if dynamic_hub else [expected]):
             findings["canonical_mismatch"].append({"page": relative, "canonical": page.canonical})
         if any("noindex" in robots.lower() for robots in page.robots):
             findings["noindex"].append(relative)

@@ -19,7 +19,6 @@
   </script>
 
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8569368568902704" crossorigin="anonymous"></script>
-  <link rel="canonical" href="https://jaketroubleshoots.com/hub-model.html" />
   <script src="social-links.js" defer></script>
 </head>
 
@@ -119,6 +118,7 @@
 </footer>
 
 <script src="guides.js?v=20260919"></script>
+<script src="hub-canonical.js"></script>
 <script src="learning-recommendations.js" defer></script>
 
 <script>
@@ -144,11 +144,11 @@
   const pmGridEl = document.getElementById('pm-grid');
   const guidesGridEl = document.getElementById('guides-grid');
 
-  const params = new URLSearchParams(window.location.search);
-  const slug = params.get('slug');
+  const slug = HubCanonical.readSlug(window.location.search);
 
   if (!slug) {
-    loadingEl.textContent = 'No model specified.';
+    HubCanonical.reject(document);
+    loadingEl.textContent = 'No valid model specified.';
     return;
   }
 
@@ -347,6 +347,10 @@
     ]);
 
     const hub = hubData.find(h => h.slug === slug);
+    if (!HubCanonical.apply(document, 'model', slug, hubData)) {
+      loadingEl.textContent = 'Model not found.';
+      return;
+    }
 
     const guides = allGuides.filter(guide => {
       if (hub) return guide.model === hub.name;

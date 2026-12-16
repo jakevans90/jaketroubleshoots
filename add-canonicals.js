@@ -24,6 +24,8 @@ function walk(dir) {
 function addCanonical(filePath) {
   let html = fs.readFileSync(filePath, "utf8");
   const relative = path.relative(root, filePath).replace(/\\/g, "/");
+  // These shared templates set resource-specific canonicals after slug validation.
+  if (["hub-model.html", "hub-manufacturer.html", "hub-asset.html"].includes(relative)) return;
 
   const url = relative === "index.html"
     ? `${baseUrl}/`

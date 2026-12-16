@@ -1,4 +1,5 @@
 import os
+import json
 import sys
 import tempfile
 import unittest
@@ -11,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 from generate_sitemap import (
     BASE_URL,
     SITEMAP_EXCLUDED_PATHS,
+    hub_urls,
     main,
     production_html_files,
     render_sitemap,
@@ -82,7 +84,7 @@ class SitemapTests(unittest.TestCase):
     def test_legacy_redirect_remains_public_but_is_not_in_sitemap(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            legacy = next(iter(SITEMAP_EXCLUDED_PATHS))
+            legacy = "ge-mac-vu360-leads-noisy-ecg.html"
             for relative in (legacy, "guides/ge-mac-vu360-leads-noisy.html"):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -91,6 +93,61 @@ class SitemapTests(unittest.TestCase):
             self.assertIn(legacy, published)
             self.assertNotIn(f"{BASE_URL}/{legacy}", sitemap_urls(root))
             self.assertIn(f"{BASE_URL}/guides/ge-mac-vu360-leads-noisy.html", sitemap_urls(root))
+
+    def test_query_hubs_match_inventory_and_generic_templates_are_excluded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data = root / "data"
+            data.mkdir()
+            for kind in ("model", "manufacturer", "asset"):
+                (root / f"hub-{kind}.html").write_text("<title>Hub</title>", encoding="utf-8")
+                records = [{"slug": "sample-device", "url": f"hub-{kind}.html?slug=sample-device",
+                            "flags": {"exists": True}},
+                           {"slug": "draft", "url": f"hub-{kind}.html?slug=draft",
+                            "flags": {"exists": False}}]
+                (data / f"hub-{kind}.json").write_text(json.dumps(records), encoding="utf-8")
+            urls = sitemap_urls(root)
+            self.assertEqual(set(urls), {f"{BASE_URL}/hub-{kind}.html?slug=sample-device"
+                                         for kind in ("model", "manufacturer", "asset")})
+            self.assertEqual(len(urls), 3)
+            for kind in ("model", "manufacturer", "asset"):
+                self.assertNotIn(f"{BASE_URL}/hub-{kind}.html", urls)
+
+    def test_bad_or_duplicate_hub_catalog_entries_fail_generation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data = root / "data"
+            data.mkdir()
+            catalog = data / "hub-model.json"
+            (root / "hub-model.html").write_text("<title>Hub</title>", encoding="utf-8")
+            valid = {"slug": "sample", "url": "hub-model.html?slug=sample", "flags": {"exists": True}}
+            for records in ([valid, valid],
+                            [{**valid, "url": "hub-model.html"}],
+                            [{**valid, "slug": "bad/slug"}]):
+                catalog.write_text(json.dumps(records), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    hub_urls(root)
+
+    def test_missing_hub_inventory_or_template_fails_generation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            template = root / "hub-asset.html"
+            catalog = root / "data" / "hub-asset.json"
+            template.write_text("<title>Hub</title>", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                hub_urls(root)
+            catalog.parent.mkdir()
+            catalog.write_text("[]", encoding="utf-8")
+            template.unlink()
+            with self.assertRaises(ValueError):
+                hub_urls(root)
+
+    def test_live_hub_inventory_has_exact_sitemap_parity(self):
+        expected = set(hub_urls(ROOT))
+        actual = set(sitemap_urls(ROOT))
+        self.assertTrue(expected)
+        self.assertTrue(expected <= actual)
+        self.assertEqual(len(expected), len([url for url in actual if "/hub-" in url]))
 
 
 if __name__ == "__main__":
