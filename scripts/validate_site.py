@@ -11,9 +11,10 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from generate_sitemap import _filesystem_path, production_html_files
+from generate_sitemap import _filesystem_path, production_html_files, sitemap_urls
 BASE_URL = "https://jaketroubleshoots.com"
-REQ = {"title", "description", "assetType", "manufacturer", "model", "url", "dateAdded", "steps"}
+REQ = {"title", "description", "assetType", "manufacturer", "model", "url", "dateAdded"}
+OPTIONAL = {"steps", "documentation", "helpfulDetails", "ccr"}
 GUIDE_HEADINGS = ["Asset Type", "Manufacturer", "Model", "What This Guide Helps With", "Step-by-Step Troubleshooting"]
 
 class LinkParser(HTMLParser):
@@ -58,10 +59,10 @@ def validate_records(records, errors, warnings):
     for rel,i,r in records:
         where=f"{rel}[{i}]"
         if not isinstance(r,dict): errors.append(f"{where} is not an object"); continue
-        miss=REQ-set(r); extra=set(r)-REQ
+        miss=REQ-set(r); extra=set(r)-(REQ|OPTIONAL)
         if miss: errors.append(f"{where} missing fields: {', '.join(sorted(miss))}")
         if extra: warnings.append(f"{where} extra fields: {', '.join(sorted(extra))}")
-        for k in REQ-{"steps"}:
+        for k in REQ:
             if k in r and (not isinstance(r[k],str) or not r[k].strip()): errors.append(f"{where}.{k} must be a non-empty string")
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(r.get('dateAdded',''))): errors.append(f"{where}.dateAdded is not YYYY-MM-DD")
         if 'url' in r:
@@ -69,8 +70,17 @@ def validate_records(records, errors, warnings):
             if not _filesystem_path(path).exists(): errors.append(f"{where}.url target missing: {r['url']}")
             if not str(r['url']).endswith('.html'): warnings.append(f"{where}.url does not end in .html: {r['url']}")
         steps=r.get('steps')
-        if not isinstance(steps,list) or not steps: errors.append(f"{where}.steps must be a non-empty list")
-        else:
+        if 'steps' in r:
+            if not isinstance(steps,list) or not steps: errors.append(f"{where}.steps must be a non-empty list")
+        elif 'url' in r and _filesystem_path(ROOT/r['url']).is_file():
+            # Older records hold card metadata only; their published HTML is the
+            # authoritative source for troubleshooting instructions.
+            page=_filesystem_path(ROOT/r['url']).read_text(encoding='utf-8')
+            lp=LinkParser(); lp.feed(page)
+            numbered=[h for h in lp.headings if re.match(r'^\d+\.\s+\S',h)]
+            if 'Step-by-Step Troubleshooting' not in lp.headings or not numbered or page.count('Expected outcome:') < len(numbered):
+                errors.append(f"{where} has no metadata steps and its HTML lacks complete troubleshooting steps")
+        if isinstance(steps,list) and steps:
             for j,s in enumerate(steps):
                 if not isinstance(s,dict) or set(s)!={"title","instructions"}: errors.append(f"{where}.steps[{j}] must contain only title and instructions")
         if r.get('model'): by_model[r['model'].lower()].add(r['model'])
@@ -103,13 +113,16 @@ def validate_links(errors):
 
 def validate_sitemap(records, errors, warnings):
     ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'}
-    locs={e.text for e in ET.parse(ROOT/'sitemap.xml').findall('.//s:loc',ns)}
-    expected={BASE_URL+'/'+p.relative_to(ROOT).as_posix().replace('index.html','').rstrip('/') for p in html_files()}
-    expected.discard(BASE_URL)
-    expected.add(BASE_URL + "/")
-    guide_expected={BASE_URL+'/'+r['url'][:-5] for _,_,r in records if isinstance(r,dict) and 'url' in r}
-    for u in sorted(expected-locs): errors.append(f"Missing sitemap entry: {u}")
-    for u in sorted(locs-expected-guide_expected-{BASE_URL}): warnings.append(f"Sitemap entry has no matching HTML file: {u}")
+    locs=[e.text for e in ET.parse(ROOT/'sitemap.xml').findall('.//s:loc',ns)]
+    try:
+        expected=set(sitemap_urls(ROOT))
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        errors.append(f"Invalid published sitemap inventory: {exc}")
+        return
+    for u,count in Counter(locs).items():
+        if count>1: errors.append(f"Duplicate sitemap entry: {u}")
+    for u in sorted(expected-set(locs)): errors.append(f"Missing sitemap entry: {u}")
+    for u in sorted(set(locs)-expected): errors.append(f"Unexpected sitemap entry: {u}")
 
 def validate_templates(records, warnings):
     record_paths={ROOT/r['url'] for _,_,r in records if isinstance(r,dict) and 'url' in r}
