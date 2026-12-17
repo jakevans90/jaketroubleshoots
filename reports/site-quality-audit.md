@@ -7,17 +7,17 @@
 - Guide HTML files: 4704
 - Registered JSON shards: 122
 - Guide records: 4704
-- Individual findings: 109
-- Unique affected guide pages: 90
-- Unique affected files: 90
-- Unique confirmed defect groups: 14
+- Individual findings: 88
+- Unique affected guide pages: 81
+- Unique affected files: 81
+- Unique confirmed defect groups: 2
 - Grouping method: Confirmed findings grouped by affected resource and cause; review candidates are not counted as confirmed defects.
 
 ### Counts by classification
 
 | Classification | Count |
 |---|---:|
-| confirmed_problem | 27 |
+| confirmed_problem | 6 |
 | review_candidate | 82 |
 
 ### Counts by severity
@@ -26,7 +26,7 @@
 |---|---:|
 | Critical | 0 |
 | High | 72 |
-| Medium | 37 |
+| Medium | 16 |
 | Low | 0 |
 
 ### Counts by issue type
@@ -35,7 +35,6 @@
 |---|---:|
 | duplicate_section_heading | 6 |
 | missing_expected_outcome_statement | 10 |
-| missing_required_section | 21 |
 | title_mismatch_html_json | 72 |
 
 ### Counts by manufacturer
@@ -46,12 +45,12 @@
 | Abbott | 2 |
 | Beckman Coulter | 1 |
 | CONMED | 2 |
-| Cardinal Health | 4 |
+| Cardinal Health | 1 |
 | Drager | 2 |
 | ERBE | 1 |
 | Enthermics | 2 |
 | Fujifilm Sonosite | 1 |
-| GE Healthcare | 12 |
+| GE Healthcare | 6 |
 | Getinge | 3 |
 | Hamilton | 3 |
 | Hillrom | 1 |
@@ -60,7 +59,7 @@
 | Medtronic | 5 |
 | Mindray | 6 |
 | Nonin | 3 |
-| Philips | 12 |
+| Philips | 8 |
 | Physio-Control | 10 |
 | STERIS | 2 |
 | Siemens Healthineers | 3 |
@@ -69,8 +68,8 @@
 | Spacelabs Healthcare | 2 |
 | Stryker | 3 |
 | Tuttnauer | 1 |
-| Verathon | 8 |
-| Welch Allyn | 3 |
+| Verathon | 2 |
+| Welch Allyn | 1 |
 | ZOLL | 8 |
 
 ### Counts by model
@@ -89,10 +88,8 @@
 | Bair Paws 875 Series | 1 |
 | C1 | 2 |
 | C3 | 1 |
-| CARESCAPE B450 | 6 |
 | CARESCAPE B850 | 1 |
 | CARESCAPE R860 | 1 |
-| Connex 6000 Series | 2 |
 | DC Series (Blanket Warmer) | 2 |
 | Edge II | 1 |
 | Efficia CM Series | 3 |
@@ -100,8 +97,6 @@
 | GEM Premier 4000 / 5000 Series | 1 |
 | GSS Series | 2 |
 | HeartStart MRx | 4 |
-| Kangaroo OMNI | 1 |
-| Kendall SCD 700 Series | 2 |
 | Kendall SCD Express | 1 |
 | LIFEPAK 12 | 4 |
 | LIFEPAK 15 | 6 |
@@ -111,7 +106,7 @@
 | Onyx II 9590 | 3 |
 | Perseus | 1 |
 | Precision Xceed Pro | 1 |
-| Prime Plus | 8 |
+| Prime Plus | 2 |
 | Progressa | 1 |
 | Qube | 1 |
 | RAPIDPoint 500 / 500e Series | 2 |
@@ -128,7 +123,7 @@
 | System 2450 / 5000 Series | 2 |
 | TE Series | 1 |
 | UltraView SL Series | 1 |
-| V60 | 5 |
+| V60 | 1 |
 | VIO 300 Series | 1 |
 | Valleylab Force FX | 5 |
 | X Series | 1 |
@@ -788,7 +783,7 @@ No findings.
 - Explanation: HTML title is 'ZOLL X Series Defibrillator - Battery Won’t Charge, Drains Fast, or Will Not Hold Power'; JSON title is 'ZOLL X Series Defibrillator - Battery Won’t Charge or Hold Power'.
 - Recommended structural correction: Make the HTML and JSON titles identical.
 
-## Medium (37)
+## Medium (16)
 
 ### duplicate_section_heading: `guides/medtronic-valleylab-force-fx-no-output.html`
 
@@ -933,195 +928,6 @@ No findings.
 - Cause group: missing_expected_outcome_statement
 - Explanation: No step contains a recognizable expected/verification outcome marker.
 - Recommended structural correction: Add an explicit expected-outcome statement without changing technical meaning.
-
-### missing_required_section: `guides/ge-b450-pdm-not-recognized.html`
-
-- Guide: GE Healthcare CARESCAPE B450 Patient Monitor – PDM Not Recognized
-- Resource URL: guides/ge-b450-pdm-not-recognized.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'what this guide helps with' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/ge-b450-pdm-not-recognized.html`
-
-- Guide: GE Healthcare CARESCAPE B450 Patient Monitor – PDM Not Recognized
-- Resource URL: guides/ge-b450-pdm-not-recognized.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/ge-b450-power.html`
-
-- Guide: GE Healthcare CARESCAPE B450 Patient Monitor – Won’t Power On / Random Shutdowns
-- Resource URL: guides/ge-b450-power.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'what this guide helps with' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/ge-b450-power.html`
-
-- Guide: GE Healthcare CARESCAPE B450 Patient Monitor – Won’t Power On / Random Shutdowns
-- Resource URL: guides/ge-b450-power.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/ge-b450-touchscreen.html`
-
-- Guide: GE Healthcare CARESCAPE B450 Patient Monitor – Touchscreen Not Responding
-- Resource URL: guides/ge-b450-touchscreen.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'what this guide helps with' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/ge-b450-touchscreen.html`
-
-- Guide: GE Healthcare CARESCAPE B450 Patient Monitor – Touchscreen Not Responding
-- Resource URL: guides/ge-b450-touchscreen.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/kangaroo-omni-pump-occlusion-alarms.html`
-
-- Guide: Kangaroo OMNI Feeding Pump – Occlusion Alarms
-- Resource URL: guides/kangaroo-omni-pump-occlusion-alarms.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/kendall-scd700-display-control.html`
-
-- Guide: Kendall SCD 700 Series - Display / Control Panel Malfunction
-- Resource URL: guides/kendall-scd700-display-control.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'what this guide helps with' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/kendall-scd700-display-control.html`
-
-- Guide: Kendall SCD 700 Series - Display / Control Panel Malfunction
-- Resource URL: guides/kendall-scd700-display-control.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/philips-v60-flow-error.html`
-
-- Guide: Philips V60 Ventilator - Fails Self-Test / Flow Sensor Error
-- Resource URL: guides/philips-v60-flow-error.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'what this guide helps with' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/philips-v60-flow-error.html`
-
-- Guide: Philips V60 Ventilator - Fails Self-Test / Flow Sensor Error
-- Resource URL: guides/philips-v60-flow-error.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/philips-v60-leak-fail.html`
-
-- Guide: Philips V60 Ventilator - Fails Self-Test / Leak Detected
-- Resource URL: guides/philips-v60-leak-fail.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'what this guide helps with' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/philips-v60-leak-fail.html`
-
-- Guide: Philips V60 Ventilator - Fails Self-Test / Leak Detected
-- Resource URL: guides/philips-v60-leak-fail.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/verathon-prime-plus-inaccurate-volume.html`
-
-- Guide: Verathon Prime Plus Bladder Scanner – Inaccurate Bladder Volume Readings
-- Resource URL: guides/verathon-prime-plus-inaccurate-volume.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'what this guide helps with' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/verathon-prime-plus-inaccurate-volume.html`
-
-- Guide: Verathon Prime Plus Bladder Scanner – Inaccurate Bladder Volume Readings
-- Resource URL: guides/verathon-prime-plus-inaccurate-volume.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/verathon-prime-plus-power.html`
-
-- Guide: Verathon Prime Plus Bladder Scanner – Fails to Power On / Shuts Off
-- Resource URL: guides/verathon-prime-plus-power.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'what this guide helps with' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/verathon-prime-plus-power.html`
-
-- Guide: Verathon Prime Plus Bladder Scanner – Fails to Power On / Shuts Off
-- Resource URL: guides/verathon-prime-plus-power.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/verathon-prime-plus-probe.html`
-
-- Guide: Verathon Prime Plus Bladder Scanner – Probe / Transducer Error
-- Resource URL: guides/verathon-prime-plus-probe.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/verathon-prime-plus-touchscreen.html`
-
-- Guide: Verathon Prime Plus Bladder Scanner - Touchscreen / Display Issues
-- Resource URL: guides/verathon-prime-plus-touchscreen.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/welch-allyn-connex6000-nibp.html`
-
-- Guide: Welch Allyn Connex 6000 Series Vital Signs Monitor – NIBP Failure / Leaky Hose / Transducer Drift
-- Resource URL: guides/welch-allyn-connex6000-nibp.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'what this guide helps with' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
-
-### missing_required_section: `guides/welch-allyn-connex6000-nibp.html`
-
-- Guide: Welch Allyn Connex 6000 Series Vital Signs Monitor – NIBP Failure / Leaky Hose / Transducer Drift
-- Resource URL: guides/welch-allyn-connex6000-nibp.html
-- Classification: confirmed problem
-- Cause group: missing_required_section
-- Explanation: Required heading 'step-by-step troubleshooting' is absent.
-- Recommended structural correction: Add the missing standard section without changing existing guide content.
 
 ## Low (0)
 
