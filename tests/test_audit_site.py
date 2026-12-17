@@ -39,9 +39,15 @@ class SiteAuditTests(unittest.TestCase):
 <link rel="canonical" href="https://jaketroubleshoots.com/guides/acme-alpha-error-e42.html">
 </head><body>
 <h3>Asset Type</h3><p>Monitor</p><h3>Manufacturer</h3><p>Acme</p><h3>Model</h3><p>Alpha</p>
-<h2>What This Guide Helps With</h2><h2>Step-by-Step Troubleshooting</h2>
-<h2>If the Problem Persists</h2><h2>Work Order Documentation (CCR Method)</h2>
-<p>CCR = Complaint, Cause, Resolution</p><h2>Helpful Details to Include</h2>
+<h2>What This Guide Helps With</h2><p>Identifies the reported error.</p>
+<h2>Step-by-Step Troubleshooting</h2><h4>1. Check</h4>
+<p>Verify the indicator. Expected outcome: The indicator is normal.</p>
+<h2>If the Problem Persists</h2><p>Remove the device from service.</p>
+<h2>Work Order Documentation (CCR Method)</h2>
+<p>CCR = Complaint, Cause, Resolution</p>
+<h4>Complaint</h4><p>Error E42 reported.</p><h4>Cause</h4><p>Loose cable found.</p>
+<h4>Resolution</h4><p>Cable reseated and operation verified.</p>
+<h2>Helpful Details to Include</h2><p>Record the error.</p>
 <div id="related-guides-grid"></div>
 <script src="/related-guides.js"></script><script src="../hub-links.js"></script>
 <script src="../feedback.js"></script><script src="../guide-icons.js"></script>
@@ -102,6 +108,53 @@ class SiteAuditTests(unittest.TestCase):
             issues = {x["issue_type"] for x in SiteAuditor(root).audit()["findings"]}
             self.assertNotIn("missing_required_section", issues)
 
+    def test_metadata_only_guide_with_published_steps_and_lowercase_ccr_is_valid(self):
+        temporary, root = self.fixture()
+        with temporary:
+            shard_path = root / "data/guides-acme.json"
+            record = json.loads(shard_path.read_text())[0]
+            record.pop("steps")
+            record.pop("documentation")
+            record["ccr"] = {"complaint": "E42 reported", "cause": "Loose cable",
+                             "resolution": "Cable reseated and verified"}
+            shard_path.write_text(json.dumps([record]))
+            issues = {x["issue_type"] for x in SiteAuditor(root).audit()["findings"]}
+            self.assertNotIn("missing_required_guide_fields", issues)
+            self.assertNotIn("missing_or_malformed_ccr", issues)
+
+            page = root / record["url"]
+            page.write_text(page.read_text().replace("Expected outcome:", "Outcome:"))
+            issues = {x["issue_type"] for x in SiteAuditor(root).audit()["findings"]}
+            self.assertIn("missing_required_guide_fields", issues)
+
+            record["ccr"].pop("resolution")
+            shard_path.write_text(json.dumps([record]))
+            issues = {x["issue_type"] for x in SiteAuditor(root).audit()["findings"]}
+            self.assertIn("missing_or_malformed_ccr", issues)
+
+    def test_supported_heading_variants_still_require_content(self):
+        temporary, root = self.fixture()
+        with temporary:
+            page = root / "guides/acme-alpha-error-e42.html"
+            content = page.read_text().replace(
+                "If the Problem Persists", "If Occlusion Alarms Persist"
+            ).replace(
+                "Work Order Documentation (CCR Method)", "Work Order Documentation — CCR Method"
+            ).replace(
+                "Helpful Details to Include", "Helpful Details to Include in Documentation"
+            )
+            page.write_text(content, encoding="utf-8")
+            issues = {x["issue_type"] for x in SiteAuditor(root).audit()["findings"]}
+            self.assertNotIn("missing_required_section", issues)
+
+            page.write_text(content.replace("<p>Record the error.</p>", ""), encoding="utf-8")
+            issues = {x["issue_type"] for x in SiteAuditor(root).audit()["findings"]}
+            self.assertIn("empty_required_section", issues)
+
+            page.write_text(content.replace("<h2>Step-by-Step Troubleshooting</h2>", ""), encoding="utf-8")
+            issues = {x["issue_type"] for x in SiteAuditor(root).audit()["findings"]}
+            self.assertIn("missing_required_section", issues)
+
     def test_model_match_does_not_cross_word_boundary(self):
         temporary, root = self.fixture()
         with temporary:
@@ -117,6 +170,33 @@ class SiteAuditTests(unittest.TestCase):
                 "Acme Alpha Error E42 guide.", shard[0]["description"]))
             issues = {x["issue_type"] for x in SiteAuditor(root).audit()["findings"]}
             self.assertNotIn("unrelated_metadata_wording", issues)
+
+    def test_prime_verb_is_not_a_model_but_wrong_catalog_model_is(self):
+        temporary, root = self.fixture()
+        with temporary:
+            models_path = root / "data/hub-model.json"
+            models = json.loads(models_path.read_text())
+            models.extend([
+                {"name": "Prime", "slug": "prime", "profile": {"manufacturer": "Verathon"}},
+                {"name": "Beta 2", "slug": "beta-2", "profile": {"manufacturer": "Acme"}},
+            ])
+            models_path.write_text(json.dumps(models))
+            shard_path = root / "data/guides-acme.json"
+            record = json.loads(shard_path.read_text())[0]
+            page = root / record["url"]
+            for description, expected in (
+                ("Troubleshoot fluid lines that will not prime.", False),
+                ("Troubleshoot Verathon Prime device errors.", True),
+                ("Troubleshoot Acme Beta 2 Error E42.", True),
+            ):
+                record["description"] = description
+                shard_path.write_text(json.dumps([record]))
+                page.write_text(page.read_text().replace(
+                    'content="Acme Alpha Error E42 guide."', f'content="{description}"'))
+                issues = {x["issue_type"] for x in SiteAuditor(root).audit()["findings"]}
+                self.assertEqual("unrelated_metadata_wording" in issues, expected)
+                page.write_text(page.read_text().replace(
+                    f'content="{description}"', 'content="Acme Alpha Error E42 guide."'))
 
     def test_legitimate_issue_specific_meta_wording_need_not_be_identical(self):
         temporary, root = self.fixture()
@@ -184,6 +264,53 @@ class SiteAuditTests(unittest.TestCase):
                 self.assertIn(f"## {severity}", report)
             self.assertIn("Recommended structural correction", report)
             self.assertIn("Counts by manufacturer", report)
+            self.assertIn("Unique affected guide pages", report)
+            self.assertIn("Unique confirmed defect groups", report)
+            self.assertEqual(result["summary"]["uniqueAffectedGuidePages"], 1)
+
+    def test_report_distinguishes_findings_from_page_level_defects(self):
+        temporary, root = self.fixture()
+        with temporary:
+            page = root / "guides/acme-alpha-error-e42.html"
+            page.write_text(page.read_text().replace(
+                "<h2>Helpful Details to Include</h2>",
+                "<h4>Complaint</h4><p>Another complaint.</p>"
+                "<h4>Cause</h4><p>Another cause.</p>"
+                "<h4>Resolution</h4><p>Another resolution.</p>"
+                "<h2>Helpful Details to Include</h2>"), encoding="utf-8")
+            result = SiteAuditor(root).audit()
+            duplicates = [x for x in result["findings"] if x["issue_type"] == "duplicate_section_heading"]
+            self.assertEqual(len(duplicates), 3)
+            self.assertEqual(result["summary"]["uniqueAffectedGuidePages"], 1)
+            self.assertEqual(result["summary"]["uniqueConfirmedDefectGroups"], 1)
+            self.assertEqual(result["summary"]["byClassification"]["confirmed_problem"], 3)
+
+            page.write_text(page.read_text().replace(
+                "<title>Acme Alpha - Error E42</title>",
+                "<title>Acme Alpha - E42</title>"), encoding="utf-8")
+            result = SiteAuditor(root).audit()
+            title_finding = next(x for x in result["findings"] if x["issue_type"] == "title_mismatch_html_json")
+            self.assertEqual(title_finding["classification"], "review_candidate")
+            self.assertEqual(title_finding["severity"], "Low")
+            self.assertEqual(result["summary"]["uniqueConfirmedDefectGroups"], 1)
+
+    def test_wrong_numeric_equipment_model_remains_high_priority(self):
+        temporary, root = self.fixture()
+        with temporary:
+            shard_path = root / "data/guides-acme.json"
+            record = json.loads(shard_path.read_text())[0]
+            record["model"] = "CARESCAPE R860"
+            record["title"] = "Acme CARESCAPE R860 - Error E42"
+            shard_path.write_text(json.dumps([record]), encoding="utf-8")
+            page = root / record["url"]
+            page.write_text(page.read_text().replace(
+                "<title>Acme Alpha - Error E42</title>",
+                "<title>Acme CARESCAPE R850 - Error E42</title>"
+            ).replace("<body>", "<body><h1>Acme CARESCAPE R850</h1>"), encoding="utf-8")
+            findings = [item for item in SiteAuditor(root).audit()["findings"]
+                        if item["issue_type"] == "conflicting_equipment_model_code"]
+            self.assertEqual(len(findings), 2)
+            self.assertTrue(all(item["severity"] == "High" for item in findings))
 
 
 if __name__ == "__main__":
