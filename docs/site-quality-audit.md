@@ -31,10 +31,11 @@ support fixtures and alternate report locations.
 ## Interpretation
 
 - Critical: broken discovery, missing files, invalid JSON, or incorrect canonical routing.
-- High: wrong metadata, duplicate records, taxonomy mismatches, or explicit stale
-  template/placeholder content.
+- High: verified metadata or equipment-identity conflicts, duplicate records,
+  taxonomy mismatches, or explicit stale template/placeholder content.
 - Medium: repeated CCR labels, escaped comments, or missing standard sections.
-- Low: formatting inconsistencies, paragraph-based list candidates, or empty elements.
+- Low: formatting inconsistencies, title wording differences requiring editorial
+  review, paragraph-based list candidates, or empty elements.
 
 The wording checks are deliberately conservative. They compare HTML against the
 guide's own JSON metadata and identify explicit placeholder markers; they do not
@@ -50,6 +51,11 @@ Review candidates (such as title wording differences and outcome phrasing) are n
 counted as confirmed defects. The cause-group count groups confirmed findings by
 affected resource and rule family; it is not a count of independent root causes
 across the entire site.
+
+HTML and catalog titles need not have identical wording when both accurately describe
+the guide. A different same-family numeric model code in a title or H1 is still a
+high-priority equipment-identity finding. This targeted check does not replace human
+review of model names without that code pattern or of technical article content.
 
 Guide records can contain structured `steps` and `documentation.CCR`, or use the
 older supported shape with published numbered HTML steps and lowercase `ccr` fields.

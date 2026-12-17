@@ -92,6 +92,16 @@ def mentions_term(text: object, term: object) -> bool:
     return re.search(pattern, compact(text).casefold()) is not None
 
 
+def conflicting_model_code(text: object, model: object) -> str:
+    """Find an explicit, different numeric model in the same lettered family."""
+    value = compact(text).casefold()
+    for prefix, digits in re.findall(r"(?<![a-z0-9])([a-z]+)(\d{2,})(?![a-z0-9])", compact(model).casefold()):
+        for match in re.finditer(rf"(?<![a-z0-9]){re.escape(prefix)}(\d{{{len(digits)}}})(?![a-z0-9])", value):
+            if match.group(1) != digits:
+                return match.group(0)
+    return ""
+
+
 def has_published_steps(path: Path) -> bool:
     """Accept metadata-only guide records only when their HTML has complete steps."""
     if not path.is_file():
@@ -373,9 +383,18 @@ class SiteAuditor:
             subject = record.get("title") or rel
             self._check_count(parser.titles, 1, "title_tag", rel, subject, record)
             if len(parser.titles) == 1 and record.get("title") and compact(parser.titles[0]) != compact(record["title"]):
-                self.add("High", "title_mismatch_html_json", rel, subject,
+                self.add("Low", "title_mismatch_html_json", rel, subject,
                          f"HTML title is {parser.titles[0]!r}; JSON title is {record['title']!r}.",
-                         "Make the HTML and JSON titles identical.", record)
+                         "Review the difference for accuracy; concise editorial titles need not match exactly.", record)
+            expected_model = compact(record.get("model"))
+            for location, text in ([('HTML title', parser.titles[0])] if len(parser.titles) == 1 else []) + [
+                ('H1', section['label']) for section in parser.sections if section['level'] == 1
+            ]:
+                wrong_code = conflicting_model_code(text, expected_model)
+                if wrong_code and not mentions_term(text, expected_model):
+                    self.add("High", "conflicting_equipment_model_code", rel, subject,
+                             f"{location} names {wrong_code!r} instead of the catalog model {expected_model!r}.",
+                             "Verify equipment identity before correcting the title or H1; preserve the guide URL.", record)
             self._check_count(parser.descriptions, 1, "meta_description", rel, subject, record)
             if len(parser.descriptions) == 1 and record:
                 description = parser.descriptions[0]

@@ -291,7 +291,26 @@ class SiteAuditTests(unittest.TestCase):
             result = SiteAuditor(root).audit()
             title_finding = next(x for x in result["findings"] if x["issue_type"] == "title_mismatch_html_json")
             self.assertEqual(title_finding["classification"], "review_candidate")
+            self.assertEqual(title_finding["severity"], "Low")
             self.assertEqual(result["summary"]["uniqueConfirmedDefectGroups"], 1)
+
+    def test_wrong_numeric_equipment_model_remains_high_priority(self):
+        temporary, root = self.fixture()
+        with temporary:
+            shard_path = root / "data/guides-acme.json"
+            record = json.loads(shard_path.read_text())[0]
+            record["model"] = "CARESCAPE R860"
+            record["title"] = "Acme CARESCAPE R860 - Error E42"
+            shard_path.write_text(json.dumps([record]), encoding="utf-8")
+            page = root / record["url"]
+            page.write_text(page.read_text().replace(
+                "<title>Acme Alpha - Error E42</title>",
+                "<title>Acme CARESCAPE R850 - Error E42</title>"
+            ).replace("<body>", "<body><h1>Acme CARESCAPE R850</h1>"), encoding="utf-8")
+            findings = [item for item in SiteAuditor(root).audit()["findings"]
+                        if item["issue_type"] == "conflicting_equipment_model_code"]
+            self.assertEqual(len(findings), 2)
+            self.assertTrue(all(item["severity"] == "High" for item in findings))
 
 
 if __name__ == "__main__":
