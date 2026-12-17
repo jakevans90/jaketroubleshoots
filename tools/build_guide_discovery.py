@@ -14,6 +14,8 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
+from guide_status import require_active_guide, withdrawn_urls
+
 ROOT = Path(__file__).resolve().parents[1]
 DISCOVERY_PATH = "data/guide-discovery.json"
 SEARCH_PATH = "data/guide-search-terms.json"
@@ -50,10 +52,12 @@ def build_outputs(root: Path = ROOT, overrides: dict[str, bytes] | None = None) 
         raise ValueError("data/guides.json must be an array")
     records = [record for shard in manifest for record in read_json(shard)] if manifest and isinstance(manifest[0], str) else manifest
     cards, vocabulary, seen = [], {}, set()
+    withdrawn = withdrawn_urls(root)
     for record in records:
         if not isinstance(record, dict) or not all(isinstance(record.get(field), str) for field in CARD_FIELDS):
             raise ValueError("Every guide needs string card metadata")
         url = record["url"]
+        require_active_guide(url, withdrawn)
         if url in seen:
             raise ValueError(f"Duplicate guide URL: {url}")
         seen.add(url)

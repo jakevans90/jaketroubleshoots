@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
+from guide_status import withdrawn_urls
+
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE_URL = "https://jaketroubleshoots.com"
@@ -110,6 +112,7 @@ def _records_for_pillar(root: Path, pillar: Pillar) -> list[dict[str, object]]:
 
 def _validated_entries(root: Path, pillar: Pillar) -> list[tuple[str, str]]:
     entries: list[tuple[str, str]] = []
+    withdrawn = withdrawn_urls(root) if pillar.key == "troubleshooting-guides" else frozenset()
     for number, record in enumerate(_records_for_pillar(root, pillar), start=1):
         title = record.get("title")
         url = record.get("url")
@@ -119,6 +122,8 @@ def _validated_entries(root: Path, pillar: Pillar) -> list[tuple[str, str]]:
             raise DirectoryBuildError(f"{pillar.source_path} record {number} has no valid URL")
         title = " ".join(title.split())
         url = url.strip()
+        if url in withdrawn:
+            raise DirectoryBuildError(f"Withdrawn guide cannot appear in active directory: {url}")
         parsed = urlsplit(url)
         relative = PurePosixPath(parsed.path)
         if (
