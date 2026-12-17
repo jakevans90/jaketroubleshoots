@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 BASE_URL = "https://jaketroubleshoots.com"
 REQUIRED_FIELDS = {
     "title", "description", "assetType", "manufacturer", "model", "url",
-    "dateAdded", "steps", "documentation", "helpfulDetails",
+    "dateAdded", "helpfulDetails",
 }
 REQUIRED_HEADING_GROUPS = {
     "asset type": {"asset type"},
@@ -25,15 +25,36 @@ REQUIRED_HEADING_GROUPS = {
     "model": {"model"},
     "what this guide helps with": {"what this guide helps with"},
     "step-by-step troubleshooting": {"step-by-step troubleshooting"},
-    "if the problem persists": {"if the problem persists"},
-    "work order documentation (ccr method)": {"work order documentation (ccr method)"},
+    "if the problem persists": {
+        "if the problem persists", "8. if problem persists",
+        "if occlusion alarms persist", "if air-in-line alarms persist",
+        "if alarms continue after these checks", "if the display or controls remain malfunctioning",
+        "escalate if boot fails", "if the flow sensor error persists",
+        "if the touchscreen issue persists",
+    },
+    "work order documentation (ccr method)": {
+        "work order documentation (ccr method)", "work order documentation — ccr method",
+    },
     "helpful details to include": {
-        "helpful details to include",
-        "helpful details to include (if known)",
+        "helpful details to include", "helpful details to include (if known)",
+        "helpful details to include in documentation", "helpful details to include if known",
+        "helpful details to include, if known", "helpful details to include — if known",
+        "helpful details", "helpful details to include in work order",
     },
 }
 SHARED_SCRIPTS = {"related-guides.js", "hub-links.js", "feedback.js", "guide-icons.js"}
 SEVERITY_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
+REVIEW_CANDIDATE_ISSUES = {
+    "title_mismatch_html_json", "missing_expected_outcome_statement",
+    "unrelated_metadata_wording", "placeholder_or_template_instruction",
+}
+INFORMATIONAL_ISSUES = {"likely_paragraph_based_list"}
+CAUSE_GROUPS = {
+    "duplicate_section_heading": "duplicate_section_structure",
+    "duplicate_ccr_label": "duplicate_section_structure",
+    "missing_required_guide_fields": "guide_record_structure",
+    "missing_or_malformed_ccr": "guide_record_structure",
+}
 LEGACY_MANUFACTURER_SHARDS = {
     "Senko Medical": "data/guides-senko.json",
 }
@@ -71,6 +92,18 @@ def mentions_term(text: object, term: object) -> bool:
     return re.search(pattern, compact(text).casefold()) is not None
 
 
+def has_published_steps(path: Path) -> bool:
+    """Accept metadata-only guide records only when their HTML has complete steps."""
+    if not path.is_file():
+        return False
+    page = path.read_text(encoding="utf-8", errors="replace")
+    parser = GuideParser()
+    parser.feed(page)
+    numbered = [heading for heading in parser.headings if re.match(r"^\d+\.\s+\S", heading)]
+    return ("Step-by-Step Troubleshooting" in parser.headings and bool(numbered)
+            and page.count("Expected outcome:") >= len(numbered))
+
+
 @dataclass(frozen=True)
 class Finding:
     severity: str
@@ -81,6 +114,7 @@ class Finding:
     recommended_correction: str
     manufacturer: str = ""
     model: str = ""
+    resource_url: str = ""
 
 
 class GuideParser(HTMLParser):
@@ -92,6 +126,7 @@ class GuideParser(HTMLParser):
         self.descriptions: list[str] = []
         self.canonicals: list[str] = []
         self.headings: list[str] = []
+        self.sections: list[dict] = []
         self.paragraphs: list[str] = []
         self.scripts: list[str] = []
         self.ids: set[str] = set()
@@ -100,9 +135,19 @@ class GuideParser(HTMLParser):
         self._buffer: list[str] = []
         self._list_stack: list[str] = []
         self._li_depth = 0
+        self._active_sections: list[int] = []
+        self._inside_script_or_style = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
+        if tag in {"script", "style"}:
+            self._inside_script_or_style = True
+        if tag == "footer":
+            self._active_sections.clear()
+        if re.fullmatch(r"h[1-6]", tag):
+            level = int(tag[1])
+            while self._active_sections and self.sections[self._active_sections[-1]]["level"] >= level:
+                self._active_sections.pop()
         if values.get("id"):
             self.ids.add(values["id"] or "")
         if tag == "meta" and (values.get("name") or "").casefold() == "description":
@@ -123,6 +168,9 @@ class GuideParser(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self._capture:
             self._buffer.append(data)
+        if not self._inside_script_or_style and not (self._capture or "").startswith("h"):
+            for index in self._active_sections:
+                self.sections[index]["content"] += data
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "li":
@@ -138,9 +186,13 @@ class GuideParser(HTMLParser):
                 self.titles.append(text)
             elif tag.startswith("h"):
                 self.headings.append(text)
+                self.sections.append({"label": text.casefold(), "level": int(tag[1]), "content": ""})
+                self._active_sections.append(len(self.sections) - 1)
             elif tag == "p":
                 self.paragraphs.append(text)
             self._capture, self._buffer = None, []
+        if tag in {"script", "style"}:
+            self._inside_script_or_style = False
 
 
 class SiteAuditor:
@@ -159,6 +211,7 @@ class SiteAuditor:
             severity, issue, file.replace("\\", "/"), compact(subject),
             compact(explanation), compact(correction),
             compact(record.get("manufacturer")), compact(record.get("model")),
+            compact(record.get("url")) or (file.replace("\\", "/") if file.startswith("guides/") else ""),
         ))
 
     def load_json(self, rel: str, severity: str = "Critical") -> object | None:
@@ -236,6 +289,15 @@ class SiteAuditor:
             subject = record.get("title") or record.get("url") or f"record {index}"
             missing = sorted(k for k in REQUIRED_FIELDS if k not in record)
             empty = sorted(k for k in REQUIRED_FIELDS if k in record and record[k] in ("", None, []))
+            steps = record.get("steps")
+            if "steps" in record:
+                if (not isinstance(steps, list) or not steps
+                        or any(not isinstance(step, dict)
+                               or not compact(step.get("title"))
+                               or not compact(step.get("instructions")) for step in steps)):
+                    empty.append("steps")
+            elif not isinstance(record.get("url"), str) or not has_published_steps(self.root / record["url"]):
+                missing.append("steps (metadata or published HTML)")
             if missing or empty:
                 detail = ", ".join([*(f"missing {x}" for x in missing), *(f"empty {x}" for x in empty)])
                 self.add("High", "missing_required_guide_fields", rel, subject, detail,
@@ -245,11 +307,16 @@ class SiteAuditor:
                 self.add("Critical", "json_url_missing_html", rel, url,
                          "The JSON URL does not resolve to an HTML file.",
                          "Create the matching guide HTML or remove/correct the record.", record)
-            ccr = record.get("documentation", {}).get("CCR") if isinstance(record.get("documentation"), dict) else None
-            if not isinstance(ccr, dict) or any(not compact(ccr.get(x)) for x in ("Complaint", "Cause", "Resolution")):
+            if "documentation" in record:
+                ccr = record["documentation"].get("CCR") if isinstance(record["documentation"], dict) else None
+                labels = ("Complaint", "Cause", "Resolution")
+            else:
+                ccr = record.get("ccr")
+                labels = ("complaint", "cause", "resolution")
+            if not isinstance(ccr, dict) or any(not compact(ccr.get(x)) for x in labels):
                 self.add("High", "missing_or_malformed_ccr", rel, subject,
-                         "documentation.CCR must contain non-empty Complaint, Cause, and Resolution strings.",
-                         "Restore the required CCR object structure without paraphrasing its content.", record)
+                         "A supported CCR object must contain non-empty Complaint, Cause, and Resolution strings.",
+                         "Restore the CCR structure without paraphrasing its content.", record)
             details = record.get("helpfulDetails")
             if not isinstance(details, list) or not details or any(not compact(x) for x in details):
                 self.add("High", "missing_or_empty_helpful_details", rel, subject,
@@ -314,10 +381,17 @@ class SiteAuditor:
                 description = parser.descriptions[0]
                 expected_model = compact(record.get("model"))
                 other_models = sorted({
-                    compact(other.get("model")) for _, _, other in self.records
-                    if normalized(other.get("model")) not in ("", normalized(expected_model))
-                    and len(normalized(other.get("model"))) >= 5
-                    and mentions_term(description, other.get("model"))
+                    compact(hub.get("name")) for hub in self.hubs["model"]
+                    if isinstance(hub, dict)
+                    and normalized(hub.get("name")) not in ("", normalized(expected_model))
+                    and len(normalized(hub.get("name"))) >= 5
+                    and mentions_term(description, hub.get("name"))
+                    # An ordinary verb such as "prime" is not a device identity.
+                    # Require either manufacturer context or a distinctive model number.
+                    and (any(char.isdigit() for char in compact(hub.get("name")))
+                         or mentions_term(description,
+                                          hub["profile"].get("manufacturer")
+                                          if isinstance(hub.get("profile"), dict) else ""))
                 })
                 if expected_model and not mentions_term(description, expected_model) and other_models:
                     self.add("High", "unrelated_metadata_wording", rel, subject,
@@ -340,11 +414,15 @@ class SiteAuditor:
                              f"Heading {heading!r} appears {count} times.",
                              "Keep one structural heading for that section.", record)
             for heading, accepted in REQUIRED_HEADING_GROUPS.items():
-                if accepted.intersection(heading_counts):
-                    continue
-                self.add("Medium", "missing_required_section", rel, subject,
-                         f"Required heading {heading!r} is absent.",
-                         "Add the missing standard section without changing existing guide content.", record)
+                matched = [section for section in parser.sections if section["label"] in accepted]
+                if not matched:
+                    self.add("Medium", "missing_required_section", rel, subject,
+                             f"Required heading {heading!r} is absent.",
+                             "Add the missing standard section without changing existing guide content.", record)
+                elif not any(compact(section["content"]) for section in matched):
+                    self.add("Medium", "empty_required_section", rel, subject,
+                             f"Required section {heading!r} has no content.",
+                             "Restore the section's intended content without inventing technical instructions.", record)
             if any(not x for x in parser.headings):
                 self.add("Low", "empty_heading", rel, subject, "One or more headings are empty.",
                          "Remove empty headings or supply the intended structural label.", record)
@@ -416,6 +494,7 @@ class SiteAuditor:
 
     def _audit_sitemap(self) -> None:
         locs = self._sitemap_locs()
+        loc_set = set(locs)
         counts = Counter(locs)
         for url, count in counts.items():
             if url and count > 1:
@@ -425,7 +504,7 @@ class SiteAuditor:
             record = members[0][2]
             expected = f"{BASE_URL}/{rel}"
             accepted = {expected, expected.removesuffix(".html")}
-            if not accepted.intersection(locs):
+            if not accepted.intersection(loc_set):
                 self.add("Critical", "guide_absent_from_sitemap", "sitemap.xml", rel,
                          "Registered guide is absent from sitemap.xml.",
                          "Add its canonical guide URL to sitemap.xml.", record)
@@ -496,8 +575,20 @@ class SiteAuditor:
         by_severity = Counter(x.severity for x in self.findings)
         by_manufacturer = Counter(x.manufacturer or "(unattributed)" for x in self.findings)
         by_model = Counter(x.model or "(unattributed)" for x in self.findings)
+        def classification(finding: Finding) -> str:
+            if finding.issue_type in INFORMATIONAL_ISSUES:
+                return "informational_warning"
+            if finding.issue_type in REVIEW_CANDIDATE_ISSUES:
+                return "review_candidate"
+            return "confirmed_problem"
+
+        by_classification = Counter(classification(x) for x in self.findings)
+        confirmed_defects = {
+            (x.resource_url or x.file, CAUSE_GROUPS.get(x.issue_type, x.issue_type))
+            for x in self.findings if classification(x) == "confirmed_problem"
+        }
         return {
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "scope": {
                 "guideHtmlFiles": len(list((self.root / "guides").rglob("*.html"))),
                 "registeredShards": len(self.listed_shards),
@@ -509,8 +600,16 @@ class SiteAuditor:
                 "bySeverity": {x: by_severity[x] for x in SEVERITY_ORDER},
                 "byManufacturer": dict(sorted(by_manufacturer.items())),
                 "byModel": dict(sorted(by_model.items())),
+                "byClassification": dict(sorted(by_classification.items())),
+                "uniqueAffectedGuidePages": len({x.resource_url for x in self.findings
+                                                 if x.resource_url.startswith("guides/")}),
+                "uniqueAffectedFiles": len({x.file for x in self.findings}),
+                "uniqueConfirmedDefectGroups": len(confirmed_defects),
+                "defectGroupMethod": "Confirmed findings grouped by affected resource and cause; review candidates are not counted as confirmed defects.",
             },
-            "findings": [asdict(x) for x in self.findings],
+            "findings": [dict(asdict(x), classification=classification(x),
+                              cause_group=CAUSE_GROUPS.get(x.issue_type, x.issue_type))
+                         for x in self.findings],
         }
 
 
@@ -523,9 +622,13 @@ def markdown_report(result: dict) -> str:
         f"- Guide HTML files: {result['scope']['guideHtmlFiles']}",
         f"- Registered JSON shards: {result['scope']['registeredShards']}",
         f"- Guide records: {result['scope']['guideRecords']}",
-        f"- Total findings: {summary['totalFindings']}", "",
+        f"- Individual findings: {summary['totalFindings']}",
+        f"- Unique affected guide pages: {summary['uniqueAffectedGuidePages']}",
+        f"- Unique affected files: {summary['uniqueAffectedFiles']}",
+        f"- Unique confirmed defect groups: {summary['uniqueConfirmedDefectGroups']}",
+        f"- Grouping method: {summary['defectGroupMethod']}", "",
     ]
-    for label, key in (("Severity", "bySeverity"), ("Issue type", "byIssueType"),
+    for label, key in (("Classification", "byClassification"), ("Severity", "bySeverity"), ("Issue type", "byIssueType"),
                        ("Manufacturer", "byManufacturer"), ("Model", "byModel")):
         lines.extend([f"### Counts by {label.lower()}", "", f"| {label} | Count |", "|---|---:|"])
         lines.extend(f"| {name.replace('|', '\\|')} | {count} |" for name, count in summary[key].items())
@@ -540,6 +643,9 @@ def markdown_report(result: dict) -> str:
             lines.extend([
                 f"### {item['issue_type']}: `{item['file']}`", "",
                 f"- Guide: {item['title_or_url'] or '(not available)'}",
+                f"- Resource URL: {item['resource_url'] or '(not a guide page)'}",
+                f"- Classification: {item['classification'].replace('_', ' ')}",
+                f"- Cause group: {item['cause_group']}",
                 f"- Explanation: {item['explanation']}",
                 f"- Recommended structural correction: {item['recommended_correction']}", "",
             ])

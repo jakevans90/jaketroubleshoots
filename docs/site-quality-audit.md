@@ -43,8 +43,19 @@ examples, manufacturer claims, PM intervals, specifications, or return-to-servic
 criteria.
 
 Each finding contains the issue type, file, guide title or URL, explanation,
-recommended structural correction, manufacturer, and model. Summary tables aggregate
-findings by issue type, severity, manufacturer, and model.
+recommended structural correction, manufacturer, model, affected guide URL, review
+classification, and cause group. Summary tables distinguish individual findings,
+unique affected guide pages and files, and confirmed page-level defect groups.
+Review candidates (such as title wording differences and outcome phrasing) are not
+counted as confirmed defects. The cause-group count groups confirmed findings by
+affected resource and rule family; it is not a count of independent root causes
+across the entire site.
+
+Guide records can contain structured `steps` and `documentation.CCR`, or use the
+older supported shape with published numbered HTML steps and lowercase `ccr` fields.
+The audit verifies actual published steps and CCR data rather than requiring both
+representations in every record. Recognized alternate section headings must still
+have content; missing and empty sections remain findings.
 
 ## Tests
 
