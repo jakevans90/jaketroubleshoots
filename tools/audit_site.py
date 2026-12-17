@@ -14,6 +14,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 
+from guide_status import withdrawn_urls
+
 BASE_URL = "https://jaketroubleshoots.com"
 REQUIRED_FIELDS = {
     "title", "description", "assetType", "manufacturer", "model", "url",
@@ -134,6 +136,7 @@ class GuideParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.titles: list[str] = []
         self.descriptions: list[str] = []
+        self.robots: list[str] = []
         self.canonicals: list[str] = []
         self.headings: list[str] = []
         self.sections: list[dict] = []
@@ -162,6 +165,8 @@ class GuideParser(HTMLParser):
             self.ids.add(values["id"] or "")
         if tag == "meta" and (values.get("name") or "").casefold() == "description":
             self.descriptions.append(compact(values.get("content")))
+        if tag == "meta" and (values.get("name") or "").casefold() == "robots":
+            self.robots.append(compact(values.get("content")))
         if tag == "link" and (values.get("rel") or "").casefold() == "canonical":
             self.canonicals.append(compact(values.get("href")))
         if tag == "script" and values.get("src"):
@@ -208,6 +213,7 @@ class GuideParser(HTMLParser):
 class SiteAuditor:
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
+        self.withdrawn = withdrawn_urls(self.root)
         self.findings: list[Finding] = []
         self.records: list[tuple[str, int, dict]] = []
         self.records_by_url: dict[str, list[tuple[str, int, dict]]] = defaultdict(list)
@@ -370,7 +376,7 @@ class SiteAuditor:
     def _audit_html(self) -> None:
         html_paths = sorted((self.root / "guides").rglob("*.html"))
         html_urls = {p.relative_to(self.root).as_posix() for p in html_paths}
-        for url in sorted(html_urls - set(self.records_by_url)):
+        for url in sorted(html_urls - set(self.records_by_url) - self.withdrawn):
             self.add("Critical", "html_without_json_record", url, url,
                      "Guide HTML has no record in the registered JSON shards.",
                      "Add the guide to the correct registered manufacturer shard.")
@@ -379,6 +385,21 @@ class SiteAuditor:
             raw = path.read_text(encoding="utf-8", errors="replace")
             parser = GuideParser()
             parser.feed(raw)
+            if rel in self.withdrawn:
+                if rel in self.records_by_url:
+                    self.add("Critical", "withdrawn_guide_still_registered", rel, rel,
+                             "Withdrawn guide remains in the active catalog.",
+                             "Remove it from the active manufacturer shard.")
+                if not any({"noindex", "follow"} <= {part.strip().casefold() for part in robots.split(",")}
+                           for robots in parser.robots):
+                    self.add("Critical", "withdrawn_guide_indexable", rel, rel,
+                             "Withdrawn guide lacks noindex,follow.",
+                             "Add a page-specific noindex,follow robots meta tag.")
+                if "temporarily withdrawn" not in raw.casefold():
+                    self.add("Critical", "withdrawn_guide_notice_missing", rel, rel,
+                             "Withdrawn guide lacks a visible withdrawal notice.",
+                             "Replace its technical content with a clear withdrawal notice.")
+                continue
             record = self.records_by_url.get(rel, [(None, None, {})])[0][2]
             subject = record.get("title") or rel
             self._check_count(parser.titles, 1, "title_tag", rel, subject, record)
@@ -515,6 +536,11 @@ class SiteAuditor:
         locs = self._sitemap_locs()
         loc_set = set(locs)
         counts = Counter(locs)
+        for rel in sorted(self.withdrawn):
+            if f"{BASE_URL}/{rel}" in loc_set:
+                self.add("Critical", "withdrawn_guide_in_sitemap", "sitemap.xml", rel,
+                         "Withdrawn guide remains in the active sitemap.",
+                         "Regenerate the sitemap after withdrawal.")
         for url, count in counts.items():
             if url and count > 1:
                 self.add("Critical", "duplicate_sitemap_url", "sitemap.xml", url,

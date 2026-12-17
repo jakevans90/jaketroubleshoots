@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 from xml.sax.saxutils import escape
 
+from tools.guide_status import withdrawn_urls
+
 BASE_URL = "https://jaketroubleshoots.com"
 ROOT = Path(__file__).resolve().parent
 CONTENT_DIRECTORIES = ("guides", "preventive-maintenance", "biomed-basics", "directory")
@@ -92,9 +94,10 @@ def hub_urls(root: Path = ROOT) -> list[str]:
 
 def sitemap_urls(root: Path = ROOT) -> list[str]:
     urls = []
+    withdrawn = withdrawn_urls(root)
     for path in production_html_files(root):
         relative = path.relative_to(root).as_posix()
-        if relative in SITEMAP_EXCLUDED_PATHS:
+        if relative in SITEMAP_EXCLUDED_PATHS or relative in withdrawn:
             continue
         urls.append(CANONICAL_OVERRIDES.get(relative, f"{BASE_URL}/" if relative == "index.html" else f"{BASE_URL}/{relative}"))
     urls.extend(hub_urls(root))
