@@ -80,7 +80,12 @@ class GuideWithdrawalTests(unittest.TestCase):
 
     def test_real_withdrawals_have_notices_and_no_public_catalog_entries(self):
         withdrawn = withdrawn_urls(ROOT)
-        self.assertEqual(len(withdrawn), 2)
+        self.assertEqual(withdrawn, frozenset({
+            "guides/drager-perseus-bellows-not-cycling.html",
+            "guides/physio-control-lifepak-12-battery.html",
+            "guides/physio-control-lifepak-12-not-charging-to-energy-level.html",
+            "guides/physio-control-lifepak-15-touchscreen.html",
+        }))
         discovery = (ROOT / "data/guide-discovery.json").read_text(encoding="utf-8")
         search = (ROOT / "data/guide-search-terms.json").read_text(encoding="utf-8")
         sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
