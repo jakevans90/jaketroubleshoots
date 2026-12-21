@@ -1,0 +1,23 @@
+# SAFETY-FIX-002 — LIFEPAK 12 temporary withdrawal record
+
+Withdrawal prepared: **2026-12-21**. Status: **withdrawn pending owner approval and qualified technical review**. No technical approval is implied. These notices preserve the original public URLs but contain no troubleshooting instructions. The original published pages and catalog records remain recoverable in Git history at `1c3f913e` (the remote-main baseline before this safety branch). Proposed CONTENT-FIX-005 corrections and review documentation are preserved separately on local branch `checkpoint/content-fix-005-before-safety` at `0edf6ff6`; that checkpoint is **not part of this safety release**.
+
+Primary reference: Physio-Control/Stryker, *LIFEPAK 12 Defibrillator/Monitor Operating Instructions*, MIN 3207254-033, August 2015: https://www.stryker.com/content/dam/stryker/ems/resources/operating-instructions/international/3207254-033_int-eng_lifepak_12_operating_instructions.pdf. Printed page numbers are used below. The manual describes software 3011371-065 or later; applicability to each installed device must be verified. U.S. lifecycle reference: https://www.stryker.com/us/en/emergency-care/product-notices/end-of-life-notice.html.
+
+| Original public URL | Reason and safety disposition | Manufacturer evidence | Restoration requirement |
+| --- | --- | --- | --- |
+| `https://jaketroubleshoots.com/guides/physio-control-lifepak-12-not-charging-to-energy-level.html` | **Withdraw now.** The published guide instructs readers to remove patient cables and pads, then attempt charging. It also presents an unsupported “Charge Failed” message and suggests manufacturer repair is currently available. The procedure lacks a controlled, rated test setup and could encourage unsafe high-energy testing or false fault attribution. | Operating Instructions pp. 4-17–4-18 distinguishes charge/delivery conditions; pp. 8-3–8-7 specifies a Test Load or simulator for function checks; Appendix B documents actual messages. | Qualified reviewer must verify the installed waveform, software, accessories, test equipment, and applicable manufacturer service procedure; approve safe external checks and configuration-specific return-to-service verification. |
+| `https://jaketroubleshoots.com/guides/physio-control-lifepak-12-battery.html` | **Withdraw now.** The published guide misidentifies the device as “LIFEPAK 12 MRx,” directs readers to observe a nonexistent User Test runtime estimate, and describes a self-test as confirming short runtime. This could falsely reassure staff about battery capacity on a defibrillator. It also gives an unsupported universal temperature range and charger/accessory assumptions. | Operating Instructions p. 8-3 defines User Test as a device functional test with Pass/Fail report, not a runtime test; pp. 8-8–8-11 describes distinct battery types, charging/conditioning, and capacity-related maintenance. | Qualified reviewer must confirm installed battery chemistry, compatible chargers and maintenance equipment, actual capacity assessment, escalation, and return-to-service checks. Do not equate a passing User Test or charge indicator with adequate runtime. |
+
+## Discovery and indexing disposition
+
+Both URLs remain accessible as equipment-specific technical review notices with `noindex,follow` and self-canonicals. Their active catalog records are removed from `data/guides-physio-control.json` and their URLs added to `data/withdrawn-guides.json`. Regenerated guide discovery, search terms, static directory, and sitemap must exclude them. The existing LIFEPAK 15 and Drager Perseus notices remain unchanged. No alternate public URL publishes the withdrawn instructions.
+
+## Restoration gate
+
+1. Obtain qualified technical review and explicit approval for the exact device/software/waveform/battery configuration. Record reviewer, date, applicable manufacturer revision and pages, and approved test setup in this record.
+2. Review corrected HTML and the matching catalog record **together**. The CONTENT-FIX-005 checkpoint is a draft for review, not automatic approval or a ready-to-publish replacement.
+3. Only after approval, replace each notice at its original URL, restore its reviewed catalog record, remove only that URL from the withdrawal register, and regenerate discovery, directory, and sitemap.
+4. Verify each restored guide appears once in active listings and sitemap; remove `noindex,follow` only on approved pages; run full regression, site validation, crawl, and rendered-page checks before deployment.
+
+Until then, keep the notices and register in place. Do **not** roll back to the original potentially unsafe instructions as a routine release rollback.
