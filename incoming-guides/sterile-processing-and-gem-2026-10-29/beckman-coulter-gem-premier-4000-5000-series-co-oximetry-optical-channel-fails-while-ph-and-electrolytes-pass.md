@@ -1,10 +1,10 @@
 ---
 schemaVersion: 1
-title: "Beckman Coulter GEM Premier 4000 / 5000 Series Blood Gas Analyzer - Co-Oximetry Optical Channel Fails While pH and Electrolytes Pass"
+title: "Werfen GEM Premier 4000 / 5000 Series Blood Gas Analyzer - Co-Oximetry Optical Channel Fails While pH and Electrolytes Pass"
 issueTitle: "Co-Oximetry Optical Channel Fails While pH and Electrolytes Pass"
 description: "Troubleshoots isolated co-oximetry failures when other measurements remain functional, focusing on sample quality, GEM PAK condition, configuration, and external causes."
 assetType: "Blood Gas Analyzer"
-manufacturer: "Beckman Coulter"
+manufacturer: "Werfen"
 model: "GEM Premier 4000 / 5000 Series"
 slug: "beckman-coulter-gem-premier-4000-5000-series-co-oximetry-optical-channel-fails-while-ph-and-electrolytes-pass"
 dateAdded: "2026-10-29"

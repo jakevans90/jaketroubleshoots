@@ -1,10 +1,10 @@
 ---
 schemaVersion: 1
-title: "Beckman Coulter GEM Premier 4000 / 5000 Series Blood Gas Analyzer - Analyzer or GEM PAK Warm-Up Never Reaches Operating Temperature"
+title: "Werfen GEM Premier 4000 / 5000 Series Blood Gas Analyzer - Analyzer or GEM PAK Warm-Up Never Reaches Operating Temperature"
 issueTitle: "Analyzer or GEM PAK Warm-Up Never Reaches Operating Temperature"
 description: "Troubleshoots persistent warm-up conditions caused by power, environment, ventilation, GEM PAK installation, or analyzer temperature-control problems."
 assetType: "Blood Gas Analyzer"
-manufacturer: "Beckman Coulter"
+manufacturer: "Werfen"
 model: "GEM Premier 4000 / 5000 Series"
 slug: "beckman-coulter-gem-premier-4000-5000-series-analyzer-or-gem-pak-warm-up-never-reaches-operating-temperature"
 dateAdded: "2026-10-29"

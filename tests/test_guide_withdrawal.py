@@ -81,6 +81,11 @@ class GuideWithdrawalTests(unittest.TestCase):
     def test_real_withdrawals_have_notices_and_no_public_catalog_entries(self):
         withdrawn = withdrawn_urls(ROOT)
         self.assertEqual(withdrawn, frozenset({
+            "guides/beckman-coulter-gem-premier-4000-5000-series-automatic-calibration-failures.html",
+            "guides/beckman-coulter-gem-premier-4000-5000-series-internal-pump-fluidics-blockages.html",
+            "guides/beckman-coulter-gem-premier-4000-5000-series-lis-network-communication-failures.html",
+            "guides/beckman-coulter-gem-premier-4000-5000-series-sample-aspiration-failure.html",
+            "guides/beckman-coulter-gem-premier-4000-5000-series-sensor-cartridge-recognition-errors.html",
             "guides/drager-perseus-bellows-not-cycling.html",
             "guides/physio-control-lifepak-12-battery.html",
             "guides/physio-control-lifepak-12-not-charging-to-energy-level.html",

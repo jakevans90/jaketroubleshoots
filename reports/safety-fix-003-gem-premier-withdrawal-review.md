@@ -1,0 +1,33 @@
+# SAFETY-FIX-003 — GEM Premier 4000 / 5000 temporary withdrawal
+
+Prepared: 2026-12-22. Status: pending owner approval and qualified model-specific technical review; not deployed. This is a publication-safety disposition, **not** technical approval of the four remaining active GEM guides.
+
+The five original public URLs remain as equipment-specific review notices with `noindex,follow` and their original self-canonicals. The former troubleshooting instructions remain recoverable in Git history at main baseline `0e1021e2` and in local pre-reconciliation stash `f056931625159319077ffa9a6396de1f94b32714`; no alternate public copy was created. Pending CONTENT-FIX-005 and SDC Ultra checkpoints `0edf6ff6`, `9f670c3d`, and `c175cb76` were not included or altered.
+
+## Manufacturer evidence and limitation
+
+- Instrumentation Laboratory, *GEM Premier 4000 Operator's Guide*, PN 00025000311, Revision 2, May 2013, through software v2.3.0: https://www.sfgh-poct.org/wp-content/uploads/2015/11/G4k_operator_guide_v2.3.pdf (manufacturer-authored PDF hosted by a clinical laboratory). Printed p. 13 documents an integrated GEM PAK containing sensors, solutions, sampler, optical cell, and waste bag. Printed p. 21 requires CVP after installing a new PAK and before affected analyte results can be reported. Printed p. 41 describes the sampler. Printed p. 49 describes configured LIS/HIS result transfer. Printed p. 55 requires software-controlled shutdown and warns an improper shutdown may prevent recovery.
+- Werfen, GEM Premier 4000 product information: https://www.werfen.com/at/de/node/29 (iQM and self-contained GEM PAK). Werfen, GEM Premier 5000 product information: https://www.werfen.com/na/en/point-care-testing-devices/gem-premier-5000-blood-gas-analyzer (iQM2, all-in-one GEM PAK, GEMweb Plus 500, integrated Wi-Fi). These web pages have no printed revision/page number and do not establish detailed 5000 service procedures.
+- A revision- and configuration-specific GEM Premier 5000 operator/service source was not established. Do **not** transfer the 4000 procedures, shutdown behavior, alarms, or acceptance criteria to the 5000 by assumption.
+
+## Withdrawn resources and rationale
+
+| Original URL path under `guides/` | Why temporarily withdrawn | Required restoration review |
+| --- | --- | --- |
+| `beckman-coulter-gem-premier-4000-5000-series-sample-aspiration-failure.html` | Describes separate sample lines/probe replacement and manual prime not verified for either model; 4000 documentation places sampler in the integrated PAK (pp. 13, 41). Its CCR implies a control sample alone establishes successful recovery. | Verify exact model/PAK sampling path, permissible external recovery, and laboratory-controlled return-to-service checks. |
+| `beckman-coulter-gem-premier-4000-5000-series-sensor-cartridge-recognition-errors.html` | Treats sensor cartridge and reagent pack as separate items, then advises a generic 30-second power cycle. This conflicts with 4000 integrated PAK design (p. 13) and omits its controlled-shutdown warning (p. 55). 5000 shutdown behavior remains unverified. | Verify correct PAK handling and model-specific shutdown/restart, recovery, and validation requirements. |
+| `beckman-coulter-gem-premier-4000-5000-series-automatic-calibration-failures.html` | Directs generic manual calibration using standard QC solutions and presents clearing a lockout as recovery. The 4000 uses iQM/CVP (pp. 13, 21); the 5000 uses iQM2. | Establish distinct model/software QC workflows, PAK validation, and analyte-specific patient-result release criteria with POCT/lab approval. |
+| `beckman-coulter-gem-premier-4000-5000-series-internal-pump-fluidics-blockages.html` | Directs inspection of external waste/drain lines and a waste container although the 4000 PAK has an internal waste bag (p. 13); named pump-flow diagnostics were not established. | Verify the exact fluid path, permitted diagnostics, contamination controls, and objective return-to-service criteria. |
+| `beckman-coulter-gem-premier-4000-5000-series-lis-network-communication-failures.html` | Suggests running a QC or patient sample to test transmission without a controlled lab/IT reconciliation process. The 4000 may automatically transmit configured results (p. 49). The guide's “Wi-Fi rare” wording is misleading for 5000 configurations that Werfen describes as having integrated Wi-Fi. | Verify exact connectivity and middleware configuration, approved test data/workflow, patient-result reconciliation, and successful end-to-end transmission without false or duplicate records. |
+
+The first four include documented 4000 contradictions or material capability mismatches. The LIS withdrawal is based primarily on result-integrity risk and missing operational safeguards, not a manufacturer statement prohibiting every test sample. This distinction must be retained in any later technical review.
+
+## Active but not approved
+
+The four guides for GEM PAK warm-up, isolated CO-Oximetry failure, printer/report output, and touchscreen/clock/operator-configuration reset remain active with corrected Werfen attribution. They are **YELLOW review candidates**, not manufacturer-approved procedures. Their unresolved questions include exact 5000 PAK compatibility/restart, permitted optical-area inspection, printer configuration and analyte-reporting checks, and time/operator-setting ownership and restart behavior. See `reports/gem-premier-4000-5000-identity-review.md` and the owner-facing CONTENT-AUDIT-002 assessment. No dates have been changed to imply a new technical review.
+
+## Publication and restoration controls
+
+The five URLs are registered in `data/withdrawn-guides.json`; their records are removed from the Werfen active guide shard. Regenerated search/discovery indexes, related-guide listings, static directory and sitemap must not list them. The existing four LIFEPAK/Perseus withdrawal notices and exclusions must remain intact. An exact URL request should show only the notice, not former steps or a hidden copy. The legacy URL spelling and self-canonical are preserved to avoid an unreviewed URL migration.
+
+Restore each guide **individually** only after qualified POCT/laboratory and equipment-service review of the exact model, installed software, PAK, and interface configuration. Record reviewer, date, manufacturer document/revision/pages, corrected instructions, safety/return-to-service checks, and owner approval. Then replace only that notice at its original URL, restore the approved record to the Werfen shard, remove only its withdrawal-register entry, regenerate discovery/directory/sitemap, and rerun complete regression and rendered checks. A routine rollback must never republish the old instructions.
