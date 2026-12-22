@@ -1,10 +1,10 @@
 ---
 schemaVersion: 1
-title: "Beckman Coulter GEM Premier 4000 / 5000 Series Blood Gas Analyzer - Touchscreen, Clock, or Operator Configuration Resets After Restart"
+title: "Werfen GEM Premier 4000 / 5000 Series Blood Gas Analyzer - Touchscreen, Clock, or Operator Configuration Resets After Restart"
 issueTitle: "Touchscreen, Clock, or Operator Configuration Resets After Restart"
 description: "Troubleshoots settings that revert after restart, including touchscreen behavior, clock information, operator configuration, power interruptions, and configuration-retention problems."
 assetType: "Blood Gas Analyzer"
-manufacturer: "Beckman Coulter"
+manufacturer: "Werfen"
 model: "GEM Premier 4000 / 5000 Series"
 slug: "beckman-coulter-gem-premier-4000-5000-series-touchscreen-clock-or-operator-configuration-resets-after-restart"
 dateAdded: "2026-10-29"

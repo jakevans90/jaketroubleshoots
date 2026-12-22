@@ -1,10 +1,10 @@
 ---
 schemaVersion: 1
-title: "Beckman Coulter GEM Premier 4000 / 5000 Series Blood Gas Analyzer - Printer Feeds but the Report Is Blank or Missing Analytes"
+title: "Werfen GEM Premier 4000 / 5000 Series Blood Gas Analyzer - Printer Feeds but the Report Is Blank or Missing Analytes"
 issueTitle: "Printer Feeds but the Report Is Blank or Missing Analytes"
 description: "Troubleshoots blank, incomplete, or missing printed results caused by paper, printer loading, report configuration, result suppression, or printer malfunction."
 assetType: "Blood Gas Analyzer"
-manufacturer: "Beckman Coulter"
+manufacturer: "Werfen"
 model: "GEM Premier 4000 / 5000 Series"
 slug: "beckman-coulter-gem-premier-4000-5000-series-printer-feeds-but-the-report-is-blank-or-missing-analytes"
 dateAdded: "2026-10-29"
