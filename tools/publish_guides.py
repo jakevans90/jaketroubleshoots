@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from content_review import ReviewError, load_approved_review
 from publish_guide import (
     ROOT,
     InputError,
@@ -136,11 +137,16 @@ def build_batch_plan(input_directory: Path, root: Path = ROOT) -> BatchPlan:
         return batch
 
     parsed = []
+    reviews: dict[Path, tuple[dict[str, Any], bytes]] = {}
     for path in inputs:
         try:
             meta, sections, steps = parse_input(path)
-            parsed.append((path, meta, sections, steps, path.read_bytes()))
-        except (InputError, OSError) as exc:
+            input_bytes = path.read_bytes()
+            review, review_bytes = load_approved_review(path, input_bytes, meta)
+            reviews[path] = (review, review_bytes)
+            batch.sources[f"review:{path.name}"] = sha(review_bytes)
+            parsed.append((path, meta, sections, steps, input_bytes))
+        except (InputError, ReviewError, OSError) as exc:
             batch.errors.append(f"{path.name}: {exc}")
     if len(parsed) != len(inputs):
         return _finish_digest(batch, root, parsed)
@@ -155,7 +161,8 @@ def build_batch_plan(input_directory: Path, root: Path = ROOT) -> BatchPlan:
         _copy_repository(root, virtual, input_directory)
         touched: set[str] = set()
         for path, meta, sections, steps, input_bytes in parsed:
-            guide = build_plan(meta, virtual, sections, steps, input_bytes)
+            review, review_bytes = reviews[path]
+            guide = build_plan(meta, virtual, sections, steps, input_bytes, review, review_bytes)
             batch.guides.append((path, guide))
             for rel in guide.sources:
                 source = root / rel
