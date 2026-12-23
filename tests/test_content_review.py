@@ -13,7 +13,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 from check_reviewed_changes import (MAINTENANCE_ATTESTATION, RESTORATION_APPROVAL,
                                     check_changes, controlled, maintenance_record, review_record)
 from content_review import APPROVAL, ReviewError, load_approved_review
-from withdrawal_notice import AUTHORIZATION, record_path as withdrawal_record_path, render_notice
+from withdrawal_notice import (AUTHORIZATION, LEGACY_SHA256,
+                               WithdrawalError, record_path as withdrawal_record_path,
+                               render_notice, validate_notice)
 
 
 class ContentReviewTests(unittest.TestCase):
@@ -210,6 +212,15 @@ class ContentReviewTests(unittest.TestCase):
     def test_unrelated_hiring_pulse_change_is_outside_technical_gate(self):
         self.assertFalse(controlled("data/htm-hiring-pulse/postings.json"))
         self.assertEqual(check_changes(self.root, []), [])
+
+    def test_preserved_withdrawal_notices_survive_checkout_line_endings(self):
+        for url in LEGACY_SHA256:
+            with self.subTest(url=url):
+                content = (ROOT / url).read_bytes().replace(b"\r\n", b"\n")
+                validate_notice(ROOT, url, content)
+                validate_notice(ROOT, url, content.replace(b"\n", b"\r\n"))
+                with self.assertRaises(WithdrawalError):
+                    validate_notice(ROOT, url, content + b"<p>Disputed instruction</p>")
 
 
 if __name__ == "__main__":

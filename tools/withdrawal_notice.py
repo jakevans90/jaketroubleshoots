@@ -19,14 +19,14 @@ from urllib.parse import urlparse
 SITE = "https://jaketroubleshoots.com/"
 AUTHORIZATION = "I authorize this exact guide URL to be temporarily withdrawn for technical review."
 LEGACY_SHA256 = {
-    "guides/beckman-coulter-gem-premier-4000-5000-series-automatic-calibration-failures.html": "5994cd6ff680d6e13b88f60496328a7db3eef2b33d21bb708d3a6b37d5e55494",
-    "guides/beckman-coulter-gem-premier-4000-5000-series-internal-pump-fluidics-blockages.html": "4091cbdf34713667fb11437e69dc1583a4534c92fcfdfad15a058dbfc1b6c193",
-    "guides/beckman-coulter-gem-premier-4000-5000-series-lis-network-communication-failures.html": "571e068ef0fb7dc278d285565afbb7cc0da4b56e2e0fe0ddd4d1dac9485101fb",
-    "guides/beckman-coulter-gem-premier-4000-5000-series-sample-aspiration-failure.html": "a15264f7f141cd689e077c179afa243144f00ec5815649eebacf9da380ea100e",
-    "guides/beckman-coulter-gem-premier-4000-5000-series-sensor-cartridge-recognition-errors.html": "0b89cc81db0b6a30e14ca912d6962f0690784b1cf9b7a2e7eac06d1d67f6d62b",
+    "guides/beckman-coulter-gem-premier-4000-5000-series-automatic-calibration-failures.html": "120662bff5a11b5f99112352390230392a6d14f519b661f367e732d068dae55c",
+    "guides/beckman-coulter-gem-premier-4000-5000-series-internal-pump-fluidics-blockages.html": "3cdcf64fc6a3ae65c7e1ec88a5a42de8259dda8d24e2570e870a5b7487cb85da",
+    "guides/beckman-coulter-gem-premier-4000-5000-series-lis-network-communication-failures.html": "6464c2eea8e3a69f193a51aa13d65ddec1582e1428d1bb26b7458115dac20037",
+    "guides/beckman-coulter-gem-premier-4000-5000-series-sample-aspiration-failure.html": "5669203278cb364655413884ab5300b6bfbc3ae7cfdf1b5b67b1d5ffb7d77e20",
+    "guides/beckman-coulter-gem-premier-4000-5000-series-sensor-cartridge-recognition-errors.html": "bdd9d2baf21b5e8cca47613b4c459f17e330797163b815fb7d1648fda2b1fa1d",
     "guides/drager-perseus-bellows-not-cycling.html": "44901f5bbf0d335a7fa9ba6642eb29d6f5199a651758559e976668a65853053a",
-    "guides/physio-control-lifepak-12-battery.html": "fba34cdd59f2f901af8f2db55858fb85428b6f1f4cf03fea5d6d33f8a4123f0f",
-    "guides/physio-control-lifepak-12-not-charging-to-energy-level.html": "dd6b306275e6ca7782ea3000c360a4be232c61dd71677a858053551a6c8c9ed7",
+    "guides/physio-control-lifepak-12-battery.html": "0616c0f3d3d7e17f40c9e1566b320ea2caf764c735bb16c16d0bcdf6b8e396ad",
+    "guides/physio-control-lifepak-12-not-charging-to-energy-level.html": "953dea2e7166e848289e8264d13fff073b9b0d457cdb0dea5da9a5e06cf41e2a",
     "guides/physio-control-lifepak-15-touchscreen.html": "666c91627239137a20711b21f93b27c56b401ae57f317fc37786eebcf767979e",
 }
 
@@ -118,7 +118,9 @@ def render_notice(url: str, record: dict) -> bytes:
 
 
 def validate_notice(root: Path, url: str, content: bytes) -> None:
-    if hashlib.sha256(content).hexdigest() == LEGACY_SHA256.get(url):
+    # Git may check out text as CRLF on Windows and LF on CI. Pin the
+    # repository's LF bytes while allowing only that line-ending conversion.
+    if hashlib.sha256(content.replace(b"\r\n", b"\n")).hexdigest() == LEGACY_SHA256.get(url):
         return
     record = load_record(root, url)
     if content != render_notice(url, record):
