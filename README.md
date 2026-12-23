@@ -48,6 +48,9 @@ Use the reviewed-input workflow in [the guide publishing documentation](docs/gui
 for single or batch guide publication. See also the
 [input and content contract](docs/guide-publishing-workflow.md) and
 [guide enhancement engine](docs/guide-enhancement-engine.md).
+New or materially changed technical content must follow the
+[technical content review standard](docs/technical-content-review.md); passing
+automated checks does not constitute qualified equipment review.
 
 After manual changes to published pages or guide catalogs, rebuild derived files:
 
@@ -78,7 +81,7 @@ temporary Git repositories. Run:
 
 ```sh
 python -m unittest discover -s tests
-node --test tests/test_guide_loader.js tests/test_site_search.js
+node --test tests/test_bmet_quiz.js tests/test_guide_loader.js tests/test_hub_canonical.js tests/test_jobs_ui.js tests/test_mobile_header.js tests/test_site_search.js
 python tools/build_guide_discovery.py --check
 python tools/build_content_directory.py --check
 python tools/page_chrome.py --check

@@ -43,7 +43,9 @@ class BatchPublisherTests(unittest.TestCase):
                 base.replace("Error E42", issue)
                 .replace("error-e42", slug)
             )
-            (incoming / f"guide-{index:02d}.md").write_text(text, encoding="utf-8")
+            path = incoming / f"guide-{index:02d}.md"
+            path.write_text(text, encoding="utf-8")
+            helper.write_review(path)
         subprocess.run(["git", "add", "."], cwd=root, check=True)
         subprocess.run(["git", "commit", "-qm", "batch inputs"], cwd=root, check=True)
         return temporary, root, incoming
@@ -124,10 +126,23 @@ class BatchPublisherTests(unittest.TestCase):
             after = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file() and ".git" not in p.parts}
             self.assertEqual(after, before)
 
+    def test_one_missing_review_blocks_entire_batch(self):
+        temporary, root, incoming = self.make_batch(2)
+        with temporary:
+            (incoming / "guide-02.review.json").unlink()
+            plan = build_batch_plan(incoming, root)
+            self.assertTrue(plan.blocked)
+            self.assertFalse(plan.outputs)
+            self.assertTrue(any("missing review record" in error for error in plan.errors))
+            code, _, _ = self.run_main(root, incoming, "--write", "--confirm-plan", plan.digest)
+            self.assertEqual(code, 2)
+            self.assertFalse((root / "guides/acme-alpha-battery-runtime-low.html").exists())
+
     def test_duplicate_within_batch_and_against_repository(self):
         temporary, root, incoming = self.make_batch(2)
         with temporary:
             (incoming / "guide-02.md").write_bytes((incoming / "guide-01.md").read_bytes())
+            PublisherTests.write_review(incoming / "guide-02.md")
             plan = build_batch_plan(incoming, root)
             self.assertTrue(any("within the batch" in error for error in plan.errors))
         temporary, root, incoming = self.make_batch(1)
@@ -139,6 +154,7 @@ class BatchPublisherTests(unittest.TestCase):
                 'title: "Acme Alpha Infusion Pump - Existing"',
             ).replace('slug: "acme-alpha-battery-runtime-low"', 'slug: "acme-alpha-existing"')
             path.write_text(text, encoding="utf-8")
+            PublisherTests.write_review(path)
             plan = build_batch_plan(incoming, root)
             self.assertTrue(plan.duplicates)
 
@@ -151,6 +167,7 @@ class BatchPublisherTests(unittest.TestCase):
             self.assertIn("incorrect or stale", error)
             path = incoming / "guide-01.md"
             path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            PublisherTests.write_review(path)
             code, _, error = self.run_main(root, incoming, "--write", "--confirm-plan", plan.digest)
             self.assertEqual(code, 2)
             self.assertIn("incorrect or stale", error)

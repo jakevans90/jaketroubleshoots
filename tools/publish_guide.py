@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import Any
 
 from build_guide_discovery import INDEX_PATHS, build_outputs as build_discovery_outputs
+from content_review import ReviewError, load_approved_review
+from guide_status import withdrawn_urls
 from page_chrome import normalize_page_chrome
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,6 +133,7 @@ def sha(data: bytes) -> str: return hashlib.sha256(data).hexdigest()
 @dataclass
 class Plan:
     meta: dict[str, Any]; sections: dict[str, str] = field(default_factory=dict); steps: list[dict[str, str]] = field(default_factory=list)
+    review: dict[str, Any] | None = None
     resolved: dict[str, str] = field(default_factory=dict); errors: list[str] = field(default_factory=list); warnings: list[str] = field(default_factory=list); duplicates: list[str] = field(default_factory=list)
     files: list[str] = field(default_factory=list); new_records: dict[str, bool] = field(default_factory=dict); target_shard: str = ""; new_shard: bool = False
     outputs: dict[str, bytes] = field(default_factory=dict); sources: dict[str, str] = field(default_factory=dict); digest: str = ""; sitemap_additions: list[str] = field(default_factory=list)
@@ -228,14 +231,16 @@ def render_html(plan: Plan, template: str, hubs=None) -> str:
     for step in plan.steps: body += [f'<h4>{step["number"]}. {html.escape(step["title"])}</h4>', markdown_blocks(step["body"])]
     for name in SECTIONS[2:4]: body += [f"<h2>{name}</h2>", markdown_blocks(plan.sections[name])]
     body += [f"<h2>{SECTIONS[4]}</h2>", markdown_blocks(without_ccr_label(plan.sections[SECTIONS[4]])), "<p><strong>CCR = Complaint, Cause, Resolution</strong></p>"]
+    example_label = "Documented example" if plan.review and plan.review.get("ccrBasis") == "documented" else "Illustrative example"
     for label, key, explanation in (("Complaint", "complaint", "What was reported by the clinical staff."), ("Cause", "cause", "What was observed during troubleshooting."), ("Resolution", "resolution", "What action was taken.")):
-        body += [f"<h4>{label}</h4>", f"<p>{explanation}</p>", f'<p><em>Example:</em><br>"{html.escape(str(meta["ccr"][key]))}"</p>']
+        body += [f"<h4>{label}</h4>", f"<p>{explanation}</p>", f'<p><em>{example_label}:</em><br>"{html.escape(str(meta["ccr"][key]))}"</p>']
     body += [f"<h2>{SECTIONS[5]}</h2>", markdown_blocks(plan.sections[SECTIONS[5]]), "<ul>\n" + "\n".join(f"  <li>{html.escape(str(x))}</li>" for x in meta["helpfulDetails"]) + "\n</ul>", f"<h2>{SECTIONS[6]}</h2>", markdown_blocks(plan.sections[SECTIONS[6]]), "</main>"]
     return normalize_page_chrome(head + "\n\n".join(body) + tail, detail=True, hubs=hubs)
 
 
-def build_plan(meta: dict[str, Any], root: Path = ROOT, sections: dict[str, str] | None = None, steps: list[dict[str, str]] | None = None, input_bytes: bytes = b"") -> Plan:
-    plan = Plan(meta, sections or {}, steps or [])
+def build_plan(meta: dict[str, Any], root: Path = ROOT, sections: dict[str, str] | None = None, steps: list[dict[str, str]] | None = None, input_bytes: bytes = b"", review: dict[str, Any] | None = None, review_bytes: bytes = b"") -> Plan:
+    plan = Plan(meta, sections or {}, steps or [], review)
+    if sections is not None and review is None: plan.errors.append("approved technical review record is required before guide publication")
     if meta["schemaVersion"] != 1: plan.errors.append("schemaVersion must be 1")
     if meta["taxonomyMode"] not in ("reuse", "create-missing"): plan.errors.append("taxonomyMode must be reuse or create-missing")
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", str(meta["slug"])): plan.errors.append("slug must contain lowercase ASCII words separated by hyphens")
@@ -265,6 +270,7 @@ def build_plan(meta: dict[str, Any], root: Path = ROOT, sections: dict[str, str]
         rel = path.relative_to(root).as_posix()
         if rel not in set(manifest): plan.warnings.append(f"unregistered manufacturer shard: {rel}")
     slug = str(meta["slug"]); html_path = f"guides/{slug}.html"; canonical = "https://jaketroubleshoots.com/" + html_path
+    if html_path in withdrawn_urls(root): plan.errors.append(f"withdrawn guide cannot enter active catalog: {html_path}")
     manufacturer_slug = re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", str(plan.resolved.get("manufacturer", meta["manufacturer"])).casefold()))
     plan.target_shard = f"data/guides-{manufacturer_slug}.json"; plan.new_shard = plan.target_shard not in manifest
     if plan.new_shard and not plan.new_records.get("manufacturer"): plan.errors.append("creating a manufacturer shard requires a complete, explicitly supplied newManufacturer record")
@@ -304,7 +310,7 @@ def build_plan(meta: dict[str, Any], root: Path = ROOT, sections: dict[str, str]
     relevant = ["data/guides.json", "data/hub-asset.json", "data/hub-manufacturer.json", "data/hub-model.json", "sitemap.xml", *INDEX_PATHS] + list(manifest)
     for rel in relevant:
         if (root/rel).is_file(): plan.sources[rel] = sha((root/rel).read_bytes())
-    payload={"input":sha(input_bytes), "sources":dict(sorted(plan.sources.items())), "outputs":{k:sha(v) for k,v in sorted(plan.outputs.items())}, "meta":meta}
+    payload={"input":sha(input_bytes), "review":sha(review_bytes), "sources":dict(sorted(plan.sources.items())), "outputs":{k:sha(v) for k,v in sorted(plan.outputs.items())}, "meta":meta}
     plan.digest=hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
     return plan
 
@@ -367,14 +373,17 @@ def main(argv: list[str] | None = None) -> int:
     parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("input",type=Path); parser.add_argument("--root",type=Path,default=ROOT,help=argparse.SUPPRESS); parser.add_argument("--write",action="store_true"); parser.add_argument("--confirm-plan")
     args=parser.parse_args(argv)
     try:
-        meta,sections,steps=parse_input(args.input); plan=build_plan(meta,args.root,sections,steps,args.input.read_bytes())
+        meta,sections,steps=parse_input(args.input)
+        input_bytes=args.input.read_bytes()
+        review,review_bytes=load_approved_review(args.input,input_bytes,meta)
+        plan=build_plan(meta,args.root,sections,steps,input_bytes,review,review_bytes)
         blocked=bool(plan.errors or plan.warnings or plan.duplicates)
         if not args.write: print(report(plan)); return 2 if blocked else 0
         if blocked: raise TransactionError("write refused because the plan has unresolved blockers")
         if not args.confirm_plan: raise TransactionError("--write requires --confirm-plan <digest>")
         if args.confirm_plan != plan.digest: raise TransactionError(f"incorrect or stale plan digest (current: {plan.digest})")
         print(json.dumps(write_plan(plan,args.root),indent=2)); return 0
-    except (InputError,TransactionError,OSError,json.JSONDecodeError,ET.ParseError,subprocess.CalledProcessError) as exc:
+    except (InputError,ReviewError,TransactionError,OSError,json.JSONDecodeError,ET.ParseError,subprocess.CalledProcessError) as exc:
         print(f"Guide publisher\nStatus: BLOCKED\nValidation errors:\n  - {exc}",file=sys.stderr); return 2
 
 

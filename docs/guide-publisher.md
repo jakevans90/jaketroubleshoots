@@ -9,7 +9,13 @@ has an error, warning, noncanonical taxonomy value, stale digest, or duplicate.
 
 ## Batch preparation and dry run
 
-Put only explicitly approved Markdown inputs in a batch directory, then run:
+Put only explicitly approved Markdown inputs in a batch directory. Each
+`<guide>.md` needs a companion `<guide>.review.json` with an approved,
+hash-bound technical review of the exact draft. The required fields and risk
+rules are in [the technical content standard](technical-content-review.md).
+Old editorial drafts without this record remain drafts and are blocked; the
+publisher never assigns approval. A final public HTML/catalog review record is
+also required for the PR check before merge. Then run:
 
 ```sh
 python tools/publish_guides.py incoming-guides/stryker-procuity/

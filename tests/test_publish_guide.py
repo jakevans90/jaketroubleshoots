@@ -1,4 +1,5 @@
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -13,9 +14,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from publish_guide import InputError, build_plan, main, parse_input  # noqa: E402
+from content_review import APPROVAL, load_approved_review  # noqa: E402
 
 
 class PublisherTests(unittest.TestCase):
+    @staticmethod
+    def write_review(path):
+        meta, _, _ = parse_input(path)
+        review = {
+            "schemaVersion": 1, "state": "approved", "contentType": "troubleshooting-guide",
+            "riskLevel": "high", "draftSha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "scope": {"manufacturer": meta["manufacturer"], "model": meta["model"],
+                      "assetType": meta["assetType"], "hardware": "test fixture",
+                      "software": "not specified", "configuration": "test fixture"},
+            "technicalReviewer": {"name": "Fictional Fixture Reviewer", "qualification": "Test fixture only",
+                                  "reviewedAt": "2026-07-27", "approval": APPROVAL},
+            "evidence": [{"title": "Fictional fixture documentation", "publisher": meta["manufacturer"],
+                          "revision": "fixture", "pages": "fixture", "url": "https://example.invalid/fixture",
+                          "appliesTo": meta["model"], "supports": "Test-only wording preservation",
+                          "sourceType": "manufacturer"}],
+            "unresolvedClaims": [], "ccrBasis": "illustrative",
+        }
+        path.with_suffix(".review.json").write_text(json.dumps(review, indent=2) + "\n", encoding="utf-8")
+
     def fixture(self, name):
         return ROOT / "tests" / "fixtures" / name
 
@@ -81,12 +102,32 @@ class PublisherTests(unittest.TestCase):
         (root / "unrelated.txt").write_text("do not change\n", encoding="utf-8")
         source = self.new_manufacturer_input() if new_manufacturer else self.normal_input()
         (root / "input.md").write_text(source, encoding="utf-8")
+        self.write_review(root / "input.md")
         subprocess.run(["git", "init", "-q"], cwd=root, check=True)
         subprocess.run(["git", "config", "user.email", "tests@example.invalid"], cwd=root, check=True)
         subprocess.run(["git", "config", "user.name", "Publisher Tests"], cwd=root, check=True)
         subprocess.run(["git", "add", "."], cwd=root, check=True)
         subprocess.run(["git", "commit", "-qm", "fixture"], cwd=root, check=True)
         return temporary, root
+
+    def test_missing_or_pending_review_blocks_publication(self):
+        temporary, root = self.make_repository()
+        with temporary:
+            review_path = root / "input.review.json"
+            review_path.unlink()
+            code, output, error = self.run_main(root)
+            self.assertNotEqual(code, 0)
+            self.assertIn("missing review record", output + error)
+            self.assertFalse((root / "guides/acme-alpha-error-e42.html").exists())
+
+            self.write_review(root / "input.md")
+            record = json.loads(review_path.read_text(encoding="utf-8"))
+            record["state"] = "pending_technical_review"
+            review_path.write_text(json.dumps(record), encoding="utf-8")
+            code, output, error = self.run_main(root)
+            self.assertNotEqual(code, 0)
+            self.assertIn("cannot enter the active guide catalog", output + error)
+            self.assertFalse((root / "guides/acme-alpha-error-e42.html").exists())
 
     @staticmethod
     def normal_input():
@@ -210,7 +251,9 @@ newModel:
     def planned(self, root):
         path = root / "input.md"
         meta, sections, steps = parse_input(path)
-        return build_plan(meta, root, sections, steps, path.read_bytes())
+        input_bytes = path.read_bytes()
+        review, review_bytes = load_approved_review(path, input_bytes, meta)
+        return build_plan(meta, root, sections, steps, input_bytes, review, review_bytes)
 
     def run_main(self, root, *extra):
         output, error = io.StringIO(), io.StringIO()
@@ -239,6 +282,7 @@ newModel:
             self.assertIn("Remove from patient use; do not bypass Error E42.", page)
             self.assertIn("Escalate to authorized personnel. Return to service only after all tests pass.", page)
             self.assertEqual(page.count("CCR = Complaint, Cause, Resolution"), 1)
+            self.assertIn("Illustrative example", page)
             self.assertIn("<p><strong>CCR = Complaint, Cause, Resolution</strong></p>", page)
             self.assertNotIn("<p>CCR = Complaint, Cause, Resolution</p>", page)
             for value in plan.meta["ccr"].values():

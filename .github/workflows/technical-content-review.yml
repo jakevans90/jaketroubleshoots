@@ -1,0 +1,31 @@
+name: Technical content review record
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  review-records:
+    name: technical-content-review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check records for changed technical content
+        run: python tools/check_reviewed_changes.py --base "${{ github.event.pull_request.base.sha }}"
+      - name: Test review and publication safeguards
+        run: python -m unittest discover -s tests -p 'test_content_review.py' && python -m unittest discover -s tests -p 'test_publish_guide*.py'
+      - name: Check active discovery and directory parity
+        run: |
+          python tools/build_guide_discovery.py --check
+          python tools/build_content_directory.py --check
+          python -c "from pathlib import Path; from generate_sitemap import render_sitemap; root=Path('.').resolve(); assert (root/'sitemap.xml').read_text(encoding='utf-8') == render_sitemap(root)"
