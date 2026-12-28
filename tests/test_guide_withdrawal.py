@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from build_content_directory import DirectoryBuildError, build_outputs as directory_outputs
 from build_guide_discovery import build_outputs as discovery_outputs
 from guide_status import withdrawn_urls
+from withdrawal_notice import validate_notice
 from audit_site import SiteAuditor
 from generate_sitemap import BASE_URL, sitemap_urls
 
@@ -87,15 +88,20 @@ class GuideWithdrawalTests(unittest.TestCase):
             "guides/beckman-coulter-gem-premier-4000-5000-series-sample-aspiration-failure.html",
             "guides/beckman-coulter-gem-premier-4000-5000-series-sensor-cartridge-recognition-errors.html",
             "guides/drager-perseus-bellows-not-cycling.html",
+            "guides/ge-aisys-cs2-flow-control-malfunction.html",
+            "guides/nihon-kohden-bsm-6000-series-spo2-sensor-errors.html",
             "guides/physio-control-lifepak-12-battery.html",
             "guides/physio-control-lifepak-12-not-charging-to-energy-level.html",
             "guides/physio-control-lifepak-15-touchscreen.html",
+            "guides/stryker-intouch-bed-motor-actuator-failure.html",
         }))
         discovery = (ROOT / "data/guide-discovery.json").read_text(encoding="utf-8")
         search = (ROOT / "data/guide-search-terms.json").read_text(encoding="utf-8")
         sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
         for url in withdrawn:
-            page = (ROOT / url).read_text(encoding="utf-8")
+            content = (ROOT / url).read_bytes()
+            validate_notice(ROOT, url, content)
+            page = content.decode("utf-8")
             self.assertIn('name="robots" content="noindex,follow"', page)
             self.assertIn("temporarily withdrawn", page)
             self.assertNotIn("Step-by-Step Troubleshooting", page)
